@@ -1,0 +1,1395 @@
+<!--
+コマ送り仕様書（komaokuri-spec） v0.1
+リポジトリ: https://github.com/kozyszoo/komaokuri-spec
+
+MIT License
+
+Copyright (c) 2026 kozzy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>コマ送り仕様書</title>
+<style>
+/* ===== 色と文字の基本 ===== */
+:root {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --panel: #ffffff;
+  --ink: #1f2933;
+  --muted: #5f6b7a;
+  --faint: #9aa5b1;
+  --line: #e1e5ea;
+  --accent: #2458d6;
+  --accent-soft: #e8eefc;
+  --notify: #14894a;
+  --note-bg: #fff6d8;
+  --note-line: #d9a920;
+  --err-bg: #fdecec;
+  --err-line: #c62828;
+  --err-ink: #8a1111;
+  --warn-bg: #fff4e0;
+  --warn-line: #d98200;
+  --warn-ink: #6b3d00;
+  --done: #1d7a46;
+  --done-bg: #e5f5ec;
+  --partial: #9a5b00;
+  --partial-bg: #fff1d6;
+  --todo: #b42318;
+  --todo-bg: #fde7e5;
+  --radius: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); }
+body { font-size: 14px; line-height: 1.6; }
+button, select, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ===== 全体の区画（1180px 以上は3列） ===== */
+.app {
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-columns: 272px minmax(0, 1fr) 380px;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  grid-template-areas:
+    "bar bar bar"
+    "alerts alerts alerts"
+    "head diagram detail"
+    "scenes diagram detail"
+    "steps diagram detail";
+}
+.bar { grid-area: bar; }
+.alerts { grid-area: alerts; }
+.head { grid-area: head; }
+.scenes { grid-area: scenes; }
+.steps { grid-area: steps; }
+.diagram { grid-area: diagram; }
+.detail { grid-area: detail; }
+
+/* ===== 操作の帯 ===== */
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 8px 14px; background: var(--panel); border-bottom: 1px solid var(--line);
+  z-index: 5;
+}
+.group { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 34px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: #fff; cursor: pointer; white-space: nowrap; font-size: 13px;
+}
+.btn:hover { background: #f2f5fa; }
+.btn:focus-visible, select:focus-visible, .list-btn:focus-visible, .scene-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn svg { width: 14px; height: 14px; flex: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 98px; justify-content: center; }
+.btn.primary:hover { background: #1d4bbb; }
+.btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.btn:disabled { opacity: .45; cursor: default; }
+.field { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.field select { min-height: 34px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink); }
+.credit {
+  margin-left: auto; font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap;
+  padding: 2px 4px; border-radius: 4px;
+}
+.credit:hover { color: var(--accent); text-decoration: underline; }
+
+/* ===== 警告の帯 ===== */
+.alerts:empty { display: none; }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 8px 14px; border-bottom: 1px solid; font-size: 13px; }
+.alert.error { background: var(--err-bg); border-color: var(--err-line); color: var(--err-ink); border-left: 6px solid var(--err-line); }
+.alert.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); border-left: 6px solid var(--warn-line); }
+.alert .body { flex: 1; min-width: 0; }
+.alert ul { margin: 4px 0 0; padding-left: 1.3em; max-height: 9.5em; overflow: auto; }
+.alert .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; color: inherit; }
+
+/* ===== 左の区画：題・場面・手の一覧 ===== */
+.head, .scenes, .steps { background: var(--panel); border-right: 1px solid var(--line); }
+.head { padding: 14px 16px 8px; }
+.head h1 { margin: 0; font-size: 19px; line-height: 1.35; }
+.head .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.badge { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #eef0f4; color: var(--muted); font-size: 11px; font-weight: 600; vertical-align: 3px; border: 1px solid var(--line); }
+.head .lead { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
+.scenes { padding: 4px 10px 8px; }
+.scenes .cap, .steps .cap { margin: 4px 6px; font-size: 11px; font-weight: 700; color: var(--faint); letter-spacing: .05em; }
+.scene-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.scene-btn {
+  width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 6px;
+  padding: 5px 8px; cursor: pointer; font-size: 13.5px; line-height: 1.4;
+}
+.scene-btn:hover { background: #f2f5fa; }
+.scene-btn[aria-current="true"] { background: var(--accent-soft); border-color: #c7d5f6; color: var(--accent); font-weight: 600; }
+.scene-btn .cnt { color: var(--faint); font-weight: 400; font-size: 11.5px; margin-left: 4px; }
+.scene-desc { margin: 6px 6px 0; font-size: 12px; color: var(--muted); white-space: pre-line; }
+.steps { overflow: auto; padding: 0 10px 12px; min-height: 0; }
+.step-list { margin: 0; padding: 0; list-style: none; }
+.list-btn {
+  display: grid; grid-template-columns: 22px 10px 1fr auto; align-items: center; gap: 6px;
+  width: 100%; text-align: left; border: 0; background: transparent; border-radius: 6px;
+  padding: 5px 6px; cursor: pointer; font-size: 13px; line-height: 1.4;
+}
+.list-btn:hover { background: #f2f5fa; }
+.list-btn .no { color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
+.list-btn .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #999); }
+.list-btn .dot.note { border-radius: 2px; background: var(--note-line); }
+.list-btn.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.list-btn.done-past .lbl { color: var(--muted); }
+.list-btn.dim { opacity: .35; }
+.mark-todo { font-size: 10.5px; font-weight: 700; color: var(--todo); background: var(--todo-bg); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+
+/* ===== 真ん中：図 ===== */
+.diagram { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
+.dtools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 12px; font-size: 12px; color: var(--muted); }
+.dtools .btn { min-height: 28px; padding: 2px 9px; font-size: 12px; }
+.dtools > * { min-width: 0; }
+.dtools .legend { margin-left: auto; display: flex; gap: 4px 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend svg { width: 26px; height: 8px; }
+.pane {
+  position: relative; flex: 1; min-height: 0; overflow: auto; margin: 0 12px 12px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  scrollbar-gutter: stable;
+}
+.canvas { position: relative; margin: 0 auto; }
+.actors-head { position: sticky; top: 0; z-index: 2; background: rgba(255,255,255,.96); border-bottom: 1px solid var(--line); }
+.canvas svg { display: block; }
+
+/* 図の中の部品（SVG） */
+.life { stroke: #cfd6de; stroke-width: 1.2; stroke-dasharray: 4 4; }
+.actor rect { fill: #fff; stroke: var(--c, #888); stroke-width: 1.6; }
+.actor .bar-top { fill: var(--c, #888); stroke: none; }
+.actor text { font-size: 13px; fill: var(--ink); font-weight: 600; text-anchor: middle; }
+.actor.on-from rect.box, .actor.on-to rect.box { stroke-width: 3; fill: var(--accent-soft); }
+.actor.on-from rect.box { filter: drop-shadow(0 0 5px rgba(36,88,214,.55)); }
+.actor.on-to rect.box { filter: drop-shadow(0 0 5px rgba(36,88,214,.35)); }
+.gutter { fill: #f6f7f9; }
+.step { cursor: pointer; transition: opacity .25s; }
+.step .hit { fill: transparent; }
+.step:hover .hit { fill: rgba(36,88,214,.05); }
+.step .num { font-size: 11.5px; fill: var(--faint); text-anchor: middle; font-variant-numeric: tabular-nums; }
+.step .line { fill: none; stroke: #66727f; stroke-width: 1.5; }
+.step .head-tip { fill: #66727f; }
+.step.k-reply .line { stroke-dasharray: 6 4; }
+.step.k-notify .line { stroke: var(--notify); stroke-dasharray: 6 4; }
+.step.k-notify .head-tip { fill: var(--notify); }
+.step .lbl { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.step .note-box { fill: var(--note-bg); stroke: var(--note-line); stroke-width: 1.2; }
+.step .note-txt { font-size: 12px; fill: #5c4300; }
+.step .bad { font-size: 12px; fill: var(--err-line); }
+.step .rowbg { fill: transparent; }
+.step.past { opacity: .5; }
+.step.future { opacity: .28; }
+.step.current { opacity: 1; }
+.step.current .rowbg { fill: rgba(36,88,214,.06); }
+.step.current .line { stroke: var(--accent); stroke-width: 3; }
+.step.current .head-tip { fill: var(--accent); }
+.step.current.k-notify .line { stroke: var(--notify); }
+.step.current.k-notify .head-tip { fill: var(--notify); }
+.step.current .lbl { font-weight: 700; }
+.step.current .num { fill: var(--accent); font-weight: 700; }
+.step.current .note-box { stroke-width: 2.4; }
+.step.dim { opacity: .1; }
+.step.current.dim { opacity: .35; }
+.dot { fill: var(--accent); stroke: #fff; stroke-width: 2; pointer-events: none; }
+.dot.notify { fill: var(--notify); }
+
+/* ===== 右：今の手の説明 ===== */
+.detail { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 14px 18px 16px; min-height: 0; }
+.d-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
+.d-top .count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.d-route { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+.who { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+.who::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #999); }
+.kind-chip { font-size: 11px; padding: 0 6px; border-radius: 4px; background: #eef0f4; color: var(--muted); }
+.kind-chip.notify { background: #e2f4e9; color: var(--notify); }
+.kind-chip.note { background: var(--note-bg); color: #7a5600; }
+.d-title { margin: 6px 0 8px; font-size: 18px; line-height: 1.4; }
+.d-fields { margin: 0; display: grid; gap: 8px; }
+.d-fields > div { border-top: 1px solid var(--line); padding-top: 6px; }
+.d-fields dt { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.d-fields dd { margin: 1px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.d-fields dd.empty { color: var(--faint); }
+.dec-list { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
+.dec-btn {
+  display: flex; align-items: baseline; gap: 6px; text-align: left; border: 1px solid var(--line); background: #fafbfc;
+  border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 13px; line-height: 1.45;
+}
+.dec-btn:hover { border-color: var(--accent); }
+.dec-id { font-weight: 700; font-variant-numeric: tabular-nums; }
+.dec-btn .t { flex: 1; }
+.state { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 4px; white-space: nowrap; }
+.state.decided { background: var(--done-bg); color: var(--done); }
+.state.proposal { background: var(--partial-bg); color: var(--partial); }
+.state.unknown { background: #eef0f4; color: var(--muted); }
+.status { display: inline-block; font-size: 12.5px; font-weight: 700; padding: 1px 8px; border-radius: 4px; background: #eef0f4; color: var(--muted); }
+.status.s-done { background: var(--done-bg); color: var(--done); }
+.status.s-partial { background: var(--partial-bg); color: var(--partial); }
+.status.s-todo { background: var(--todo-bg); color: var(--todo); }
+.d-nav { display: flex; gap: 8px; margin-top: 12px; }
+.d-nav .btn { flex: 1; justify-content: center; }
+
+/* ===== ダイアログ・お知らせ ===== */
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); box-shadow: 0 12px 40px rgba(0,0,0,.2); color: var(--ink); }
+dialog::backdrop { background: rgba(20,28,40,.35); }
+.dlg-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; }
+.dlg-head h2 { margin: 0; font-size: 16px; flex: 1; }
+.dlg-body { padding: 12px 16px 16px; }
+.dlg-body h3 { font-size: 13px; margin: 14px 0 4px; color: var(--muted); }
+.dlg-body .note { white-space: pre-line; margin: 6px 0 0; }
+.dlg-body ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.jump { width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 13px; }
+.jump:hover { border-color: var(--accent); background: #f7f9fe; }
+.jump .where { color: var(--muted); font-size: 12px; margin-right: 6px; }
+.dec-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+.dec-card .row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.empty-msg { color: var(--faint); }
+.linkbox { position: fixed; z-index: 30; left: 50%; top: 64px; transform: translateX(-50%); width: min(560px, calc(100vw - 24px)); background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 30px rgba(0,0,0,.18); padding: 10px 12px; font-size: 13px; }
+.linkbox .linknote { margin-top: 4px; color: var(--muted); }
+.linkbox input { width: 100%; margin: 6px 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; }
+.toast { position: fixed; z-index: 30; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; }
+
+/* ===== 1180〜1439px：真ん中の図を広く取る ===== */
+@media (min-width: 1180px) and (max-width: 1439px) {
+  .app { grid-template-columns: 248px minmax(0, 1fr) 340px; }
+  .detail { padding: 12px 14px 14px; }
+}
+
+/* ===== 1179px 以下：説明を図の下へ回す ===== */
+@media (max-width: 1179px) {
+  .app {
+    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "bar bar"
+      "alerts alerts"
+      "head diagram"
+      "scenes diagram"
+      "steps diagram"
+      "steps detail";
+  }
+  .detail { border-left: 0; border-top: 1px solid var(--line); max-height: 50dvh; padding: 10px 16px 12px; }
+  .d-fields { grid-template-columns: 1fr 1fr; column-gap: 16px; }
+  .d-fields > div.wide { grid-column: 1 / -1; }
+  .dtools .legend { display: none; }
+}
+
+/* ===== 700px 以下（スマホ）：1列 ===== */
+@media (max-width: 700px) {
+  .app { display: flex; flex-direction: column; height: auto; }
+  .alerts { order: 0; }
+  .head { order: 1; border-right: 0; padding: 12px 14px 4px; }
+  .scenes { order: 2; border-right: 0; padding: 2px 8px 8px; }
+  .bar { order: 3; position: sticky; top: 0; padding: 6px 8px; gap: 4px 6px; box-shadow: 0 1px 0 var(--line); }
+  .detail { order: 4; max-height: none; border-top: 0; border-bottom: 1px solid var(--line); padding: 10px 14px 12px; }
+  .diagram { order: 5; }
+  .steps { order: 6; border-right: 0; overflow: visible; padding-top: 6px; }
+  .head h1 { font-size: 18px; }
+  .scenes .cap { display: none; }
+  .scene-list { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+  .scene-list li { flex: none; }
+  .scene-btn { border-color: var(--line); white-space: nowrap; padding: 4px 10px; font-size: 13px; }
+  .scene-desc { margin: 4px 4px 0; }
+  .btn { min-height: 34px; padding: 4px 8px; }
+  .btn .t-hide, .btn .t-long { display: none; }
+  .bar .group { gap: 4px; }
+  .bar .btn:not(.primary) { padding: 4px 7px; }
+  .btn.primary { min-width: 92px; }
+  .field .lab { display: none; }
+  .d-fields { grid-template-columns: 1fr; }
+  .d-title { font-size: 17px; margin: 4px 0 6px; }
+  .pane { height: 62vh; flex: none; margin: 0 8px 10px; }
+  .dtools { padding: 6px 8px; }
+}
+
+/* ===== 印刷：文章の手順書 ===== */
+.print-doc { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  html, body { background: #fff; }
+  .app, dialog, .linkbox, .toast { display: none !important; }
+  .print-doc { display: block; font-size: 10.5pt; line-height: 1.6; color: #000; }
+  .print-doc h1 { font-size: 17pt; margin: 0 0 2pt; }
+  .print-doc h2 { font-size: 13pt; margin: 16pt 0 4pt; border-bottom: 1px solid #999; break-after: avoid; }
+  .print-doc .p-step { break-inside: avoid; margin: 0 0 8pt; padding-left: 4pt; }
+  .print-doc .p-step h3 { font-size: 11pt; margin: 6pt 0 2pt; }
+  .print-doc dl { display: grid; grid-template-columns: 8em 1fr; gap: 1pt 8pt; margin: 0; }
+  .print-doc dt { color: #444; }
+  .print-doc dd { margin: 0; white-space: pre-line; }
+  .print-doc table { border-collapse: collapse; width: 100%; }
+  .print-doc th, .print-doc td { border: 1px solid #999; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  .print-doc .p-credit { margin-top: 18pt; border-top: 1px solid #999; padding-top: 6pt; font-size: 9.5pt; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- 操作の帯 -->
+  <div class="bar" id="bar" role="toolbar" aria-label="操作">
+    <div class="group">
+      <button class="btn" id="bFirst" type="button" title="最初へ（Home）" aria-label="最初へ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z" fill="currentColor"/></svg><span class="t-hide">最初へ</span></button>
+      <button class="btn" id="bPrev" type="button" title="前（←）" aria-label="前"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z" fill="currentColor"/></svg><span class="t-hide">前</span></button>
+      <button class="btn primary" id="bPlay" type="button" title="再生と一時停止（Space）"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M4 2.5v11L13.5 8z" fill="currentColor"/></svg><span id="playText">再生</span></button>
+      <button class="btn" id="bNext" type="button" title="次（→）" aria-label="次"><span class="t-hide">次</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z" fill="currentColor"/></svg></button>
+    </div>
+    <div class="group">
+      <label class="field"><span class="lab">速さ</span>
+        <select id="selSpeed" aria-label="速さ">
+          <option value="slow">遅め</option>
+          <option value="normal">ふつう</option>
+          <option value="fast">速め</option>
+        </select>
+      </label>
+      <label class="field"><span class="lab">図の大きさ</span>
+        <select id="selZoom" aria-label="図の大きさ">
+          <option value="fit">全体</option>
+          <option value="width">横幅</option>
+          <option value="actual">100%</option>
+        </select>
+      </label>
+    </div>
+    <div class="group">
+      <button class="btn" id="bCopy" type="button" title="この手のリンクをコピー" aria-label="この手のリンクをコピー"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 01-3.5-3.5L5.5 8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><span class="t-long">この手の</span>リンク<span class="t-long">をコピー</span></span></button>
+      <button class="btn" id="bDecs" type="button" aria-label="決まりの一覧"><span>決まり<span class="t-long">の一覧</span></span></button>
+      <button class="btn" id="bTodos" type="button" aria-label="未着手の手の一覧"><span>未着手<span class="t-long">の手の一覧</span></span></button>
+    </div>
+    <!-- 作者の表示。残してもらえるとうれしいが、消しても構わない。 -->
+    <a class="credit" id="credit" href="https://github.com/kozyszoo/komaokuri-spec" target="_blank" rel="noopener">コマ送り仕様書 by kozzy</a>
+  </div>
+
+  <!-- 警告の帯（データの問題・リンクの問題） -->
+  <div class="alerts" id="alerts" aria-live="polite"></div>
+
+  <!-- 左：題 -->
+  <header class="head" id="head">
+    <h1><span id="hTitle"></span><span class="badge" id="hBadge"></span></h1>
+    <p class="sub" id="hSub"></p>
+    <p class="lead" id="hLead"></p>
+  </header>
+
+  <!-- 左：場面の選択 -->
+  <nav class="scenes" id="scenes" aria-label="場面">
+    <p class="cap">場面</p>
+    <ul class="scene-list" id="sceneList"></ul>
+    <p class="scene-desc" id="sceneDesc"></p>
+  </nav>
+
+  <!-- 左：手の一覧 -->
+  <section class="steps" id="steps" aria-label="手の一覧">
+    <p class="cap">この場面の手</p>
+    <ol class="step-list" id="stepList"></ol>
+  </section>
+
+  <!-- 真ん中：図 -->
+  <section class="diagram" aria-label="流れの図">
+    <div class="dtools" id="dtools">
+      <span>強調:</span>
+      <span class="group" id="roleBtns"></span>
+      <span class="legend" aria-hidden="true">
+        <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#66727f" stroke-width="1.5"/></svg>依頼</span>
+        <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#66727f" stroke-width="1.5" stroke-dasharray="5 3"/></svg>返事</span>
+        <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#14894a" stroke-width="1.5" stroke-dasharray="5 3"/></svg><span id="legNotify"></span></span>
+      </span>
+    </div>
+    <div class="pane" id="pane">
+      <div class="canvas" id="canvas">
+        <div class="actors-head" id="actorsHead"></div>
+        <div id="bodyWrap"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右：今の手の説明 -->
+  <aside class="detail" id="detail" aria-label="今の手の説明" aria-live="polite"></aside>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <div class="dlg-head"><h2 id="dlgTitle"></h2><button class="btn" id="dlgClose" type="button">閉じる</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+
+<!-- 印刷用の手順書（画面には出さない） -->
+<div class="print-doc" id="printDoc"></div>
+
+<script>
+// ===================== ここから書き換える =====================
+// 使う人と AI は、この区画だけを書き換える。区画より下は仕組みで、画面はこのデータだけで決まる。
+// 見本：架空の会社の社内の会議室予約（会社名・製品名はすべて架空）。
+// データの文字に閉じの script タグを書くとページが壊れる。山かっこ「<」を書きたいときは \u003c の6文字で書く。
+
+const META = {
+  id: 'room',                       // ブラウザに設定を覚えるときの名前
+  title: '会議室の予約',
+  subtitle: '動く流れの図と手順書',
+  badge: '見本',                     // 空なら出さない
+  lead: '場面を選び、「再生」か「次」で1手ずつ進めます。',
+  roles: { u: '利用者', bot: '予約サーバー', staff: '総務', sys: 'アプリ・カレンダー・扉' },
+  notifyLabel: '通知',               // kind:'notify' の意味
+};
+
+const STATUS = { done: '作り終えた', partial: '仮で動く', todo: '未着手' };
+
+// 左から順に並ぶ。name は '\n' で2行にできる。
+const ACTORS = [
+  { id: 'user',   name: '利用者',          role: 'u' },
+  { id: 'app',    name: '予約\nアプリ',     role: 'sys' },
+  { id: 'server', name: '予約\nサーバー',   role: 'bot' },
+  { id: 'cal',    name: 'カレンダー',       role: 'sys' },
+  { id: 'door',   name: '扉の\n端末',       role: 'sys' },
+  { id: 'staff',  name: '総務',            role: 'staff' },
+];
+
+// state は 'decided'（決定）か 'proposal'（案）。
+const DECISIONS = [
+  { id: 'D1', title: '予約は30分単位', state: 'decided', note: '社内の会議室の使い方の決まりに合わせる（2026年11月の打ち合わせで決定・架空）。' },
+  { id: 'D2', title: '同じ部屋・同じ時間は、先に確保した予約を優先する', state: 'decided', note: 'ほぼ同時に申し込まれたときは、サーバーが受け付けた順で決める。' },
+  { id: 'D3', title: '予約の成立・取り消し・利用の停止は、予約した人に通知する', state: 'decided', note: '通知はアプリのお知らせに出す。メールは送らない。' },
+  { id: 'D4', title: '入室は、扉の端末に社員証をかざして記録する', state: 'decided', note: '' },
+  { id: 'D5', title: '総務は点検のために会議室の利用を停止できる', state: 'decided', note: '利用停止の間は、その部屋を検索に出さない。' },
+  { id: 'P1', title: '15分来なければ自動で取り消す', state: 'proposal', note: '未定：取り消す前に知らせるか（例：10分の時点で一度知らせる）。' },
+  { id: 'P2', title: '空きが無いときはキャンセル待ちに入れる', state: 'proposal', note: '未定：順番の決め方（先着順か、会議の人数で決めるか）。' },
+  { id: 'P3', title: '利用停止になった部屋の予約には代わりの部屋を案内する', state: 'proposal', note: '未定：自動で移すか、本人に選んでもらうか。' },
+];
+
+// kind は msg（実線）・reply（破線）・notify（緑の破線）・self（自分に戻る）・note（帯の補足）。
+// id と key は半角の英小文字・数字・「-」だけ。
+const SCENES = [
+  { key: 'reserve', title: '空きを探して予約する',
+    desc: '利用者が条件で空いている部屋を探し、予約を確保するまで。',
+    steps: [
+      { id: 'search', from: 'user', to: 'app', kind: 'msg', label: '空いている部屋を探す',
+        does: '利用者が日時・人数・モニターの有無を入れて検索する。',
+        screen: '「日時と人数を入れてください」と検索ボタン',
+        record: 'なし（入力中なので保存しない）',
+        decisions: ['D1'], status: 'done' },
+      { id: 'query', from: 'app', to: 'server', kind: 'msg', label: '条件で空きを問い合わせる',
+        does: 'アプリが条件をサーバーへ送る。時間は30分単位にそろえる。',
+        screen: '「探しています…」',
+        record: '問い合わせの記録（時刻・条件）',
+        decisions: ['D1'], status: 'done' },
+      { id: 'free-list', from: 'server', to: 'app', kind: 'reply', label: '空いている部屋を返す',
+        does: '条件に合う部屋と、空いている時間帯を返す。',
+        screen: '「3件の空きがあります」と、部屋名・定員・設備の一覧',
+        record: 'なし',
+        status: 'done' },
+      { id: 'pick', from: 'user', to: 'app', kind: 'msg', label: '部屋を選んで予約する',
+        does: '一覧から部屋を選び、確認の画面で「予約する」を押す。',
+        screen: '「第2会議室 10:00〜11:00 を予約しますか？」',
+        record: 'なし',
+        status: 'done' },
+      { id: 'book', from: 'app', to: 'server', kind: 'msg', label: '予約を申し込む',
+        does: '部屋・時間・予約する人をサーバーへ送る。',
+        screen: '「予約しています…」',
+        record: 'なし（確保の前なので、まだ記録しない）',
+        decisions: ['D1'], status: 'done' },
+      { id: 'hold', from: 'server', kind: 'self', label: '重なりを確かめて確保する',
+        does: '同じ部屋・同じ時間にほかの予約が無いかを確かめ、無ければ確保する。',
+        screen: 'なし（サーバーの中の処理）',
+        record: '予約（部屋・時間・予約した人・確保した時刻）',
+        decisions: ['D2'], status: 'done' },
+      { id: 'cal-add', from: 'server', to: 'cal', kind: 'msg', label: 'カレンダーに予定を入れる',
+        does: '予約した人のカレンダーに予定を入れる。参加者への招待はまだ送れない。',
+        screen: 'カレンダーに「第2会議室」の予定が出る',
+        record: 'カレンダーの予定',
+        status: 'partial' },
+      { id: 'booked', from: 'server', to: 'app', kind: 'reply', label: '予約できたと返す',
+        does: '予約の番号と内容をアプリへ返す。',
+        screen: '「予約しました」と予約の番号',
+        record: 'なし',
+        status: 'done' },
+      { id: 'notify-user', from: 'server', to: 'user', kind: 'notify', label: '予約できたことを知らせる',
+        does: 'アプリのお知らせに、予約の内容を出す。',
+        screen: '「10:00〜11:00 第2会議室を予約しました」',
+        record: '送ったお知らせの記録',
+        decisions: ['D3'], status: 'done' },
+    ] },
+
+  { key: 'full', title: '空きが無いとき',
+    desc: '申し込んだ時間がほかの予約と重なっていたときの流れ。キャンセル待ちはまだ案。',
+    steps: [
+      { id: 'book', from: 'app', to: 'server', kind: 'msg', label: '予約を申し込む',
+        does: '利用者が選んだ部屋と時間をサーバーへ送る。',
+        screen: '「予約しています…」',
+        record: 'なし',
+        status: 'done' },
+      { id: 'overlap', from: 'server', to: 'app', kind: 'reply', label: '重なっているので断る',
+        does: 'ほかの人が先に予約したので、予約できないと返す。',
+        screen: '「この時間はほかの予約が入りました」',
+        record: '断った記録（部屋・時間・理由）',
+        decisions: ['D2'], status: 'done' },
+      { id: 'suggest', from: 'app', to: 'user', kind: 'reply', label: '近い時間・別の部屋を案内する',
+        does: '前後の空いている時間を出す。別の部屋の案内は仮の並べ方で出している。',
+        screen: '「近い空き：11:00〜12:00」「別の部屋：第5会議室」',
+        record: 'なし',
+        status: 'partial' },
+      { id: 'wait-join', from: 'user', to: 'app', kind: 'msg', label: 'キャンセル待ちに入る',
+        does: '空かなかった時間のキャンセル待ちに入る。',
+        screen: '「キャンセル待ちに入りますか？」',
+        record: 'なし',
+        decisions: ['P2'], status: 'todo' },
+      { id: 'wait-add', from: 'app', to: 'server', kind: 'msg', label: 'キャンセル待ちを登録する',
+        does: 'サーバーにキャンセル待ちを登録する。空いたら知らせる。',
+        screen: '「キャンセル待ちに入りました（2番目）」',
+        record: 'キャンセル待ち（部屋・時間・人・登録した時刻）',
+        decisions: ['P2'], status: 'todo' },
+      { id: 'wait-order', from: 'app', to: 'server', kind: 'note',
+        label: '未定：キャンセル待ちの順番の決め方（先着順か、会議の人数で決めるか）',
+        does: '順番の決め方が決まっていないので、登録の機能を作り始められない。',
+        decisions: ['P2'] },
+    ] },
+
+  { key: 'entry', title: '当日、予約した人が入室する',
+    desc: '当日、予約した人が扉の端末で入室し、部屋が使用中になるまで。',
+    steps: [
+      { id: 'badge', from: 'user', to: 'door', kind: 'msg', label: '扉の端末に社員証をかざす',
+        does: '予約した人が、予約した時間に部屋の前で社員証をかざす。',
+        screen: '端末に「確認しています」',
+        record: 'なし',
+        decisions: ['D4'], status: 'done' },
+      { id: 'check-in', from: 'door', to: 'server', kind: 'msg', label: '入室を知らせる',
+        does: '端末が、誰がどの部屋に入ろうとしたかをサーバーへ送る。',
+        screen: 'なし',
+        record: '入室の記録（人・部屋・時刻）',
+        decisions: ['D4'], status: 'done' },
+      { id: 'unlock', from: 'server', to: 'door', kind: 'reply', label: '扉を開ける',
+        does: '予約した人だと確かめられたので、扉を開ける。',
+        screen: '端末に「どうぞ」',
+        record: 'なし',
+        status: 'done' },
+      { id: 'in-use', from: 'server', to: 'cal', kind: 'msg', label: '使用中にする',
+        does: 'カレンダーの予定を「使用中」に変える。今は色だけ変えている。',
+        screen: 'カレンダーの予定に「使用中」',
+        record: '予約の状態（使用中）',
+        status: 'partial' },
+    ] },
+
+  { key: 'no-show', title: '開始から15分たっても入室しない',
+    desc: '予約した人が来なかったときに、予約を取り消して部屋を空ける流れ。まだ案で、作っていない。',
+    steps: [
+      { id: 'no-entry', from: 'server', kind: 'self', label: '15分たっても入室の記録が無いと気づく',
+        does: '開始から15分たっても、その予約の入室の記録が無いことを見つける。',
+        screen: 'なし（サーバーの中の処理）',
+        record: 'なし',
+        decisions: ['P1'], status: 'todo' },
+      { id: 'cancel', from: 'server', to: 'cal', kind: 'msg', label: '予約を取り消して部屋を空ける',
+        does: '予約を取り消してカレンダーの予定を消し、ほかの人が予約できるようにする。',
+        screen: 'カレンダーから予定が消える',
+        record: '予約の状態（取り消し・理由は来なかった）',
+        decisions: ['P1'], status: 'todo' },
+      { id: 'cancel-note', from: 'user', to: 'server', kind: 'note',
+        label: '未定：取り消す前に一度知らせるか（例：10分の時点で）',
+        decisions: ['P1'] },
+      { id: 'cancel-notify', from: 'server', to: 'user', kind: 'notify', label: '取り消したことを知らせる',
+        does: '取り消した予約の人へ、理由と一緒に知らせる。',
+        screen: '「来られなかったため、10:00の予約を取り消しました」',
+        record: '送ったお知らせの記録',
+        decisions: ['P1', 'D3'], status: 'todo' },
+    ] },
+
+  { key: 'block', title: '総務が会議室の利用を停止する',
+    desc: '点検や工事のために総務が部屋を使えなくする流れ。代わりの部屋の案内は決まっていない。',
+    steps: [
+      { id: 'stop-room', from: 'staff', to: 'server', kind: 'msg', label: '点検のため会議室の利用を停止する',
+        does: '総務が、部屋と利用停止期間を選んで利用を停止する。',
+        screen: '総務の画面に「第2会議室を 12/24 9:00〜18:00 利用停止にします」',
+        record: '利用停止の記録（部屋・期間・理由・停止した人）',
+        decisions: ['D5'], status: 'done' },
+      { id: 'find-bookings', from: 'server', kind: 'self', label: '入っていた予約を探す',
+        does: '利用停止期間に重なる予約を探す。',
+        screen: 'なし（サーバーの中の処理）',
+        record: 'なし',
+        decisions: ['D5'], status: 'done' },
+      { id: 'tell-owner', from: 'server', to: 'user', kind: 'notify', label: '予約した人へ知らせる',
+        does: '予約が使えなくなったことを知らせる。文面は仮。',
+        screen: '「第2会議室は点検のため使えなくなりました」',
+        record: '送ったお知らせの記録',
+        decisions: ['D3'], status: 'partial' },
+      { id: 'alt-room', from: 'user', to: 'server', kind: 'note',
+        label: '未定：代わりの部屋の案内（自動で移すか、本人に選んでもらうか）',
+        decisions: ['P3'] },
+      { id: 'stopped', from: 'server', to: 'staff', kind: 'reply', label: '利用停止と影響した予約の数を返す',
+        does: '利用停止にした部屋と、知らせた予約の数を総務へ返す。',
+        screen: '「利用停止にしました。3件の予約に知らせました」',
+        record: 'なし',
+        status: 'done' },
+      { id: 'review', from: 'staff', kind: 'self', label: '影響した予約の一覧を確かめる',
+        does: '総務が、知らせた予約と知らせられなかった予約を画面で確かめる。',
+        screen: '総務の画面に「影響した予約 3件」の一覧',
+        record: 'なし',
+        status: 'partial' },
+    ] },
+];
+// ===================== ここまで書き換える =====================
+</script>
+<script>
+// ここから下は仕組み。データを書き換えるだけなら触らなくてよい。
+(function () {
+  'use strict';
+
+  const REPO_URL = 'https://github.com/kozyszoo/komaokuri-spec';
+  const CREDIT_TEXT = 'コマ送り仕様書 by kozzy';
+  const ID_RE = /^[a-z0-9-]+$/;          // 手の id と場面の key に使える文字
+  const REF_RE = /^[A-Za-z0-9_-]+$/;     // 登場する人と決まりの id に使える文字
+  const KINDS = ['msg', 'reply', 'notify', 'self', 'note'];
+  const KIND_LABEL = { msg: '依頼', reply: '返事', notify: '', self: '自分の中の処理', note: '補足' };
+  const ROLE_COLORS = ['#2458d6', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#4d7c0f', '#475569'];
+  const SPEED = { slow: 1.5, normal: 1, fast: 0.6 };
+  const STATE_LABEL = { decided: '決定', proposal: '案' };
+  const LINK_LOST = 'このリンクの手は見つかりません（消されたか名前が変わった可能性があります）';
+
+  // 図の寸法（SVG の座標）
+  const G = { gut: 40, padX: 12, colW: 134, boxW: 114, boxH: 46, headH: 64, top: 12, bottom: 22, minScale: 0.8, maxScale: 1.3 };
+
+  const narrowMQ = window.matchMedia ? window.matchMedia('(max-width: 700px)') : { matches: false };
+  const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+
+  // ---------- 小さな道具（データ由来の文字は必ず文字として入れる） ----------
+  function put(node, kids) {
+    for (const k of kids) {
+      if (k == null || k === false) continue;
+      if (Array.isArray(k)) { put(node, k); continue; }
+      node.appendChild(typeof k === 'object' ? k : document.createTextNode(String(k)));
+    }
+    return node;
+  }
+  function setAttrs(node, attrs) {
+    if (!attrs) return;
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null || v === false) continue;
+      if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
+      else if (k === 'style' && typeof v === 'object') for (const [sk, sv] of Object.entries(v)) node.style.setProperty(sk, sv);
+      else node.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  function h(tag, attrs, ...kids) { const n = document.createElement(tag); setAttrs(n, attrs); return put(n, kids); }
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function sv(tag, attrs, ...kids) { const n = document.createElementNS(SVGNS, tag); setAttrs(n, attrs); return put(n, kids); }
+  const str = (v) => (v == null ? '' : String(v));
+  const oneLine = (v) => str(v).replace(/\s*\n\s*/g, '');
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- データの読み込み ----------
+  // データの <script> が構文の誤りで動かなかったときは、META などが無い。そのときも止めずに赤い帯で知らせる
+  const unreadable = [];
+  function readData(name, get) {
+    try { const v = get(); if (v === undefined) throw new Error(name); return v; } catch (e) { unreadable.push(name); return undefined; }
+  }
+  const D = {
+    META: readData('META', () => META),
+    STATUS: readData('STATUS', () => STATUS),
+    ACTORS: readData('ACTORS', () => ACTORS),
+    DECISIONS: readData('DECISIONS', () => DECISIONS),
+    SCENES: readData('SCENES', () => SCENES),
+  };
+  const own = (o, k) => (o && typeof o === 'object' && Object.hasOwn(o, k) ? o[k] : undefined);
+
+  // ---------- データの検査（止めずに、描ける所は描く） ----------
+  const issues = [];
+  if (unreadable.length) issues.push(`データの書き方に誤りがあります（引用符・カンマ・括弧を確かめてください）。読めなかったもの：${unreadable.join('・')}`);
+  const meta = (D.META && typeof D.META === 'object') ? D.META : {};
+  const roles = (meta.roles && typeof meta.roles === 'object') ? meta.roles : {};
+  const ROLE_KEYS = ['u', 'bot', 'staff', 'sys'];   // 役割はこの4つのどれか
+  const roleKeys = Object.keys(roles);
+  roleKeys.forEach((k) => { if (!ROLE_KEYS.includes(k)) issues.push(`META.roles の「${k}」は使えません（u・bot・staff・sys のどれか）`); });
+  const roleColor = {};
+  roleKeys.forEach((k, i) => { roleColor[k] = ROLE_COLORS[i % ROLE_COLORS.length]; });
+  const statusMap = (D.STATUS && typeof D.STATUS === 'object') ? D.STATUS : {};
+  const STATUS_KEYS = ['done', 'partial', 'todo'];   // 作り終えたかはこの3つのどれか
+  Object.keys(statusMap).forEach((k) => { if (!STATUS_KEYS.includes(k)) issues.push(`STATUS の「${k}」は使えません（done・partial・todo のどれか）`); });
+  const notifyLabel = str(meta.notifyLabel) || '通知';
+  KIND_LABEL.notify = notifyLabel;
+
+  const actors = [];
+  const actorById = new Map();
+  (Array.isArray(D.ACTORS) ? D.ACTORS : []).forEach((a, i) => {
+    if (!a || typeof a.id !== 'string' || !a.id) { issues.push(`ACTORS の ${i + 1} 番目に id がありません`); return; }
+    if (!REF_RE.test(a.id)) issues.push(`登場する人「${a.id}」の id に使えない文字があります（半角の英数字・「-」・「_」だけ）`);
+    if (actorById.has(a.id)) { issues.push(`登場する人の id「${a.id}」が重なっています`); return; }
+    if (!ROLE_KEYS.includes(str(a.role))) issues.push(`登場する人「${a.id}」の役割「${str(a.role)}」は使えません（u・bot・staff・sys のどれか）`);
+    else if (!Object.hasOwn(roles, a.role)) issues.push(`登場する人「${a.id}」の役割「${a.role}」が META.roles にありません`);
+    const actor = { id: a.id, name: str(a.name || a.id), role: str(a.role), idx: actors.length, color: own(roleColor, a.role) || '#7b8794' };
+    actors.push(actor);
+    actorById.set(a.id, actor);
+  });
+
+  const decisionById = new Map();
+  const decisions = [];
+  (Array.isArray(D.DECISIONS) ? D.DECISIONS : []).forEach((d, i) => {
+    if (!d || typeof d.id !== 'string' || !d.id) { issues.push(`DECISIONS の ${i + 1} 番目に id がありません`); return; }
+    if (!REF_RE.test(d.id)) issues.push(`決まり「${d.id}」の id に使えない文字があります（半角の英数字・「-」・「_」だけ）`);
+    if (decisionById.has(d.id)) { issues.push(`決まりの id「${d.id}」が重なっています`); return; }
+    if (!Object.hasOwn(STATE_LABEL, str(d.state))) issues.push(`決まり「${d.id}」の state「${str(d.state)}」は使えません（decided か proposal）`);
+    const dec = { id: d.id, title: str(d.title), state: Object.hasOwn(STATE_LABEL, str(d.state)) ? d.state : 'unknown', note: str(d.note), users: [] };
+    decisions.push(dec);
+    decisionById.set(d.id, dec);
+  });
+
+  const scenes = [];
+  const sceneKeys = new Set();
+  (Array.isArray(D.SCENES) ? D.SCENES : []).forEach((sc, si) => {
+    if (!sc || typeof sc !== 'object') { issues.push(`SCENES の ${si + 1} 番目が場面になっていません`); return; }
+    let key = str(sc.key);
+    const where = `場面「${key || '(key なし)'}」`;
+    if (!key) issues.push(`SCENES の ${si + 1} 番目に key がありません`);
+    else if (!ID_RE.test(key)) issues.push(`${where}の key に使えない文字があります（半角の英小文字・数字・「-」だけ）`);
+    if (key && sceneKeys.has(key)) issues.push(`場面の key「${key}」が重なっています`);
+    if (key) sceneKeys.add(key);
+    const scene = { key, title: str(sc.title || key || `場面${si + 1}`), desc: str(sc.desc), steps: [], idx: scenes.length };
+    const ids = new Set();
+    (Array.isArray(sc.steps) ? sc.steps : []).forEach((s, i) => {
+      if (!s || typeof s !== 'object') { issues.push(`${where}の ${i + 1} 番目の手が手になっていません`); return; }
+      const id = str(s.id);
+      const w = `${where}の手「${id || `${i + 1}番目`}」`;
+      if (!id) issues.push(`${where}の ${i + 1} 番目の手に id がありません`);
+      else if (!ID_RE.test(id)) issues.push(`${w}の id に使えない文字があります（半角の英小文字・数字・「-」だけ）`);
+      if (id && ids.has(id)) issues.push(`${w}の id が場面の中で重なっています`);
+      if (id) ids.add(id);
+      let kind = s.kind == null ? 'msg' : str(s.kind);
+      if (!KINDS.includes(kind)) { issues.push(`${w}の kind「${kind}」は使えません（${KINDS.join('・')}）`); kind = 'msg'; }
+      if (!str(s.label).trim()) issues.push(`${w}に label（手の名前）がありません`);
+      const from = actorById.get(str(s.from));
+      if (!str(s.from)) issues.push(`${w}に from（送る側）がありません`);
+      else if (!from) issues.push(`${w}の from「${str(s.from)}」が ACTORS にありません`);
+      let to = null;
+      if (kind === 'self') to = from;
+      else {
+        to = actorById.get(str(s.to));
+        if (!str(s.to)) issues.push(`${w}に to（受ける側）がありません（self 以外は必須）`);
+        else if (!to) issues.push(`${w}の to「${str(s.to)}」が ACTORS にありません`);
+      }
+      if (kind !== 'self' && kind !== 'note' && from && to && from === to) kind = 'self';
+      const decs = [];
+      if (s.decisions != null) {
+        if (!Array.isArray(s.decisions)) issues.push(`${w}の decisions は配列にしてください`);
+        else s.decisions.forEach((did) => {
+          const d = decisionById.get(str(did));
+          if (!d) issues.push(`${w}の決まり「${str(did)}」が DECISIONS にありません`);
+          decs.push({ id: str(did), dec: d || null });
+        });
+      }
+      let status = s.status == null ? '' : str(s.status);
+      if (status && !Object.hasOwn(statusMap, status)) { issues.push(`${w}の status「${status}」が STATUS にありません`); }
+      const step = {
+        id, kind, label: str(s.label), does: str(s.does), screen: str(s.screen), record: str(s.record),
+        from, to, fromId: str(s.from), toId: str(s.to), decs, status,
+        drawable: !!(from && to), scene, idx: scene.steps.length,
+      };
+      scene.steps.push(step);
+      decs.forEach((x) => { if (x.dec) x.dec.users.push(step); });
+    });
+    if (!scene.steps.length) issues.push(`${where}に手がありません`);
+    scenes.push(scene);
+  });
+  if (!actors.length && !unreadable.includes('ACTORS')) issues.push('ACTORS が空です');
+  if (!scenes.length && !unreadable.includes('SCENES')) issues.push('SCENES が空です');
+
+  // ---------- 状態と設定の保存 ----------
+  const store = 'komaokuri:' + (str(meta.id) || 'default');
+  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', scale: 1, W: 0, HB: 0, rows: [] };
+  try {
+    const saved = JSON.parse(localStorage.getItem(store) || '{}');
+    if (Object.hasOwn(SPEED, str(saved.speed))) st.speed = saved.speed;
+    if (['fit', 'width', 'actual'].includes(saved.zoom)) st.zoom = saved.zoom;
+  } catch (e) { /* 保存できない環境では覚えない */ }
+  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom })); } catch (e) { /* 何もしない */ } }
+
+  const curScene = () => scenes[st.scene];
+  const curStep = () => (curScene() ? curScene().steps[st.step] : null);
+  const nameOf = (a, fallback) => (a ? oneLine(a.name) : `（不明：${fallback || '未指定'}）`);
+
+  // ---------- 警告の帯 ----------
+  const alerts = $('alerts');
+  function renderDataIssues() {
+    if (!issues.length) return;
+    const shown = issues.slice(0, 30);
+    const box = h('div', { class: 'alert error', role: 'alert', id: 'dataIssues' },
+      h('div', { class: 'body' },
+        h('strong', null, `データに問題があります（${issues.length}件）。描ける所だけ描いています。`),
+        h('ul', null, shown.map((t) => h('li', null, t)), issues.length > shown.length ? h('li', null, `ほか ${issues.length - shown.length} 件`) : null)),
+      h('button', { class: 'x', type: 'button', 'aria-label': 'この警告を閉じる', onclick: () => box.remove() }, '×'));
+    alerts.appendChild(box);
+  }
+  function showLinkWarning(hashText) {
+    const old = $('linkWarn');
+    if (old) old.remove();
+    const box = h('div', { class: 'alert warn', role: 'alert', id: 'linkWarn' },
+      h('div', { class: 'body' }, h('strong', null, LINK_LOST), h('div', null, `開こうとしたリンク：#${hashText}`)),
+      h('button', { class: 'x', type: 'button', 'aria-label': 'この警告を閉じる', onclick: () => box.remove() }, '×'));
+    alerts.appendChild(box);
+  }
+
+  // ---------- 題・場面・手の一覧 ----------
+  function renderHead() {
+    $('hTitle').textContent = str(meta.title);
+    const badge = $('hBadge');
+    badge.textContent = str(meta.badge);
+    badge.hidden = !str(meta.badge);
+    $('hSub').textContent = str(meta.subtitle);
+    $('hSub').hidden = !str(meta.subtitle);
+    $('hLead').textContent = str(meta.lead);
+    $('hLead').hidden = !str(meta.lead);
+    $('legNotify').textContent = notifyLabel;
+    document.title = (str(meta.title) ? str(meta.title) + ' | ' : '') + 'コマ送り仕様書';
+    const rb = $('roleBtns');
+    const mk = (key, label) => h('button', { class: 'btn', type: 'button', 'data-role': key, 'aria-pressed': String(st.role === key), onclick: () => setRole(key) }, label);
+    rb.replaceChildren(mk('all', 'すべて'), ...roleKeys.map((k) => mk(k, str(own(roles, k)) || k)));
+  }
+  function renderSceneList() {
+    $('sceneList').replaceChildren(...scenes.map((sc, i) => h('li', null,
+      h('button', { class: 'scene-btn', type: 'button', 'aria-current': String(i === st.scene), onclick: () => go(i, 0) },
+        sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手`)))));
+    const sc = curScene();
+    $('sceneDesc').textContent = sc ? sc.desc : '';
+  }
+  function renderStepList() {
+    const sc = curScene();
+    const list = $('stepList');
+    if (!sc) { list.replaceChildren(); return; }
+    list.replaceChildren(...sc.steps.map((s, i) => h('li', null,
+      h('button', { class: 'list-btn', type: 'button', 'data-idx': i, onclick: () => go(st.scene, i) },
+        h('span', { class: 'no' }, i + 1),
+        h('span', { class: 'dot' + (s.kind === 'note' ? ' note' : ''), style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
+        h('span', { class: 'lbl' }, s.label || '（名前なし）'),
+        s.status === 'todo' ? h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手') : null))));
+  }
+  function updateStepList() {
+    const btns = $('stepList').querySelectorAll('.list-btn');
+    const sc = curScene();
+    btns.forEach((b, i) => {
+      const s = sc.steps[i];
+      b.classList.toggle('cur', i === st.step);
+      b.classList.toggle('done-past', i < st.step);
+      b.classList.toggle('dim', !roleMatch(s));
+      if (i === st.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+    // 一覧の中だけを動かす（ページ全体は動かさない）
+    const box = $('steps');
+    const cur = btns[st.step];
+    if (cur && box.scrollHeight > box.clientHeight + 2) {
+      const bt = cur.getBoundingClientRect(), ct = box.getBoundingClientRect();
+      if (bt.top < ct.top + 30) box.scrollTop -= (ct.top + 30 - bt.top);
+      else if (bt.bottom > ct.bottom - 8) box.scrollTop += (bt.bottom - ct.bottom + 8);
+    }
+  }
+  function roleMatch(s) { return st.role === 'all' || (s.from && s.from.role === st.role); }
+
+  // ---------- 図（SVG を自前で描く） ----------
+  const xOf = (a) => G.gut + G.padX + G.colW * (a.idx + 0.5);
+  const rowH = (k) => (k === 'self' ? 62 : k === 'note' ? 46 : 48);
+  // 文字幅の見積もり（全角は1字、半角は0.6字）
+  function textW(t, fs) { let w = 0; for (const ch of t) w += /[\u0000-\u00ff]/.test(ch) ? fs * 0.6 : fs; return w; }
+  function fitText(t, maxW, fs) {
+    if (textW(t, fs) <= maxW) return t;
+    let out = '';
+    for (const ch of t) { if (textW(out + ch + '…', fs) > maxW) break; out += ch; }
+    return out + '…';
+  }
+  let dotEl = null;
+  function renderDiagram() {
+    const sc = curScene();
+    const W = G.gut + G.padX * 2 + G.colW * Math.max(actors.length, 1);
+    st.W = W;
+    // 上端の箱
+    const head = sv('svg', { viewBox: `0 0 ${W} ${G.headH}`, role: 'img', 'aria-label': '登場する人とシステム' });
+    head.appendChild(sv('rect', { class: 'gutter', x: 0, y: 0, width: G.gut, height: G.headH }));
+    actors.forEach((a) => {
+      const x = xOf(a);
+      const lines = a.name.split('\n').slice(0, 2);
+      const g = sv('g', { class: 'actor', 'data-actor': a.id, style: { '--c': a.color } },
+        sv('title', null, `${oneLine(a.name)}（${str(own(roles, a.role)) || a.role || '役割なし'}）`),
+        sv('line', { class: 'life', x1: x, x2: x, y1: 8 + G.boxH, y2: G.headH }),
+        sv('rect', { class: 'box', x: x - G.boxW / 2, y: 8, width: G.boxW, height: G.boxH, rx: 7 }),
+        sv('rect', { class: 'bar-top', x: x - G.boxW / 2 + 1, y: 8.8, width: G.boxW - 2, height: 4, rx: 2 }));
+      lines.forEach((ln, i) => {
+        const y = 8 + G.boxH / 2 + (lines.length === 1 ? 5 : (i === 0 ? -3 : 13));
+        g.appendChild(sv('text', { x, y }, fitText(ln, G.boxW - 10, 13)));
+      });
+      head.appendChild(g);
+    });
+    // 本体
+    st.rows = [];
+    let y = G.top;
+    const steps = sc ? sc.steps : [];
+    steps.forEach((s) => { const rh = rowH(s.kind); st.rows.push({ y, h: rh }); y += rh; });
+    const HB = y + G.bottom;
+    st.HB = HB;
+    const body = sv('svg', { viewBox: `0 0 ${W} ${HB}`, role: 'img', 'aria-label': '流れの図。手を押すとその手へ移ります' });
+    body.appendChild(sv('rect', { class: 'gutter', x: 0, y: 0, width: G.gut, height: HB }));
+    actors.forEach((a) => body.appendChild(sv('line', { class: 'life', x1: xOf(a), x2: xOf(a), y1: 0, y2: HB })));
+    steps.forEach((s, i) => body.appendChild(drawStep(s, i, st.rows[i], W)));
+    dotEl = sv('circle', { class: 'dot', r: 6, cx: -20, cy: -20 });
+    dotEl.style.display = 'none';
+    body.appendChild(dotEl);
+    $('actorsHead').replaceChildren(head);
+    $('bodyWrap').replaceChildren(body);
+    applyZoom();
+  }
+  function drawStep(s, i, row, W) {
+    const g = sv('g', { class: `step k-${s.kind}`, 'data-idx': i });
+    g.addEventListener('click', () => go(st.scene, i));
+    g.appendChild(sv('title', null, `${i + 1}. ${s.label}`));
+    g.appendChild(sv('rect', { class: 'rowbg', x: 0, y: row.y, width: W, height: row.h }));
+    g.appendChild(sv('rect', { class: 'hit', x: 0, y: row.y, width: W, height: row.h }));
+    const ay = row.y + Math.round(row.h * 0.66);
+    g.appendChild(sv('text', { class: 'num', x: G.gut / 2, y: (s.kind === 'self' ? row.y + 30 : ay) + 4 }, i + 1));
+    if (!s.drawable) {
+      g.appendChild(sv('text', { class: 'bad', x: G.gut + 12, y: ay }, `描けません（登場する人が見つかりません）：${fitText(s.label, 360, 12)}`));
+      return g;
+    }
+    const x1 = xOf(s.from), x2 = xOf(s.to);
+    if (s.kind === 'note') {
+      const l = Math.min(x1, x2) - G.boxW / 2 + 4, r = Math.max(x1, x2) + G.boxW / 2 - 4;
+      g.appendChild(sv('rect', { class: 'note-box', x: l, y: row.y + 7, width: r - l, height: row.h - 14, rx: 5 }));
+      g.appendChild(sv('text', { class: 'note-txt', x: (l + r) / 2, y: row.y + row.h / 2 + 4, 'text-anchor': 'middle' }, fitText(s.label, r - l - 16, 12)));
+      return g;
+    }
+    let d, tip, lx, ly, anchor;
+    if (s.kind === 'self') {
+      const y1 = row.y + 18, y2 = row.y + 44;
+      // 右に収まらず左のほうが広いとき（右端の登場人物など）は、折り返しとラベルを左側に描く
+      const tw = textW(s.label, 12);
+      const rightRoom = W - 6 - (x1 + 44), leftRoom = (x1 - 44) - (G.gut + 6);
+      const left = tw > rightRoom && leftRoom > rightRoom;
+      const sg = left ? -1 : 1;
+      d = `M ${x1} ${y1} H ${x1 + sg * 36} V ${y2} H ${x1 + sg * 8}`;
+      tip = `M ${x1 + sg * 1} ${y2} L ${x1 + sg * 10} ${y2 - 5} L ${x1 + sg * 10} ${y2 + 5} Z`;
+      lx = x1 + sg * 44; ly = row.y + 35; anchor = left ? 'end' : 'start';
+      const maxW = left ? leftRoom : rightRoom;
+      row.selfLeft = left; row.lblW = Math.min(tw, maxW);
+      g.appendChild(sv('path', { class: 'line track', d }));
+      g.appendChild(sv('path', { class: 'head-tip', d: tip }));
+      g.appendChild(sv('text', { class: 'lbl', x: lx, y: ly, 'text-anchor': anchor }, fitText(s.label, maxW, 12)));
+      return g;
+    }
+    const dir = x2 > x1 ? 1 : -1;
+    d = `M ${x1} ${ay} H ${x2 - dir * 9}`;
+    tip = `M ${x2 - dir * 1} ${ay} L ${x2 - dir * 11} ${ay - 5} L ${x2 - dir * 11} ${ay + 5} Z`;
+    const span = Math.abs(x2 - x1);
+    const maxW = Math.max(span - 14, 210);
+    let mid = (x1 + x2) / 2;
+    const tw = Math.min(textW(s.label, 12), maxW);
+    mid = Math.min(Math.max(mid, G.gut + 6 + tw / 2), W - 6 - tw / 2);
+    g.appendChild(sv('path', { class: 'line track', d }));
+    g.appendChild(sv('path', { class: 'head-tip', d: tip }));
+    g.appendChild(sv('text', { class: 'lbl', x: mid, y: ay - 8, 'text-anchor': 'middle' }, fitText(s.label, maxW, 12)));
+    return g;
+  }
+  function updateDiagram() {
+    const s = curStep();
+    document.querySelectorAll('#bodyWrap .step').forEach((g) => {
+      const i = Number(g.getAttribute('data-idx'));
+      const step = curScene().steps[i];
+      g.classList.toggle('current', i === st.step);
+      g.classList.toggle('past', i < st.step);
+      g.classList.toggle('future', i > st.step);
+      g.classList.toggle('dim', !roleMatch(step));
+    });
+    document.querySelectorAll('#actorsHead .actor').forEach((g) => {
+      const id = g.getAttribute('data-actor');
+      const on = s && s.drawable && s.kind !== 'note';
+      g.classList.toggle('on-from', !!(on && s.from.id === id));
+      g.classList.toggle('on-to', !!(on && s.to.id === id && s.to !== s.from));
+    });
+    startDot();
+    scrollToCurrent();
+  }
+
+  // 送る側から受ける側へ点を動かす
+  let rafId = 0;
+  function startDot() {
+    cancelAnimationFrame(rafId);
+    if (!dotEl) return;
+    const s = curStep();
+    const g = document.querySelector(`#bodyWrap .step[data-idx="${st.step}"]`);
+    const track = g && g.querySelector('.track');
+    if (!s || !track || s.kind === 'note') { dotEl.style.display = 'none'; return; }
+    dotEl.setAttribute('class', 'dot' + (s.kind === 'notify' ? ' notify' : ''));
+    const len = track.getTotalLength();
+    const place = (t) => { const p = track.getPointAtLength(len * t); dotEl.setAttribute('cx', p.x); dotEl.setAttribute('cy', p.y); };
+    dotEl.style.display = '';
+    if (reduceMotion.matches) { place(1); return; }   // 動きを減らす設定では点を動かさない
+    const dur = 1000 * SPEED[st.speed], pause = 600;
+    const loop = st.playing;   // 再生中は繰り返す。止まっているときは1回だけ動かして受ける側で止める
+    let t0 = 0;
+    const tick = (now) => {
+      if (!t0) t0 = now;
+      const e = loop ? (now - t0) % (dur + pause) : now - t0;
+      const t = Math.min(e / dur, 1);
+      place(t < 1 ? t * t * (3 - 2 * t) : 1);
+      if (loop || t < 1) rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+  }
+
+  // 図の大きさ（全体・横幅・100%）
+  function applyZoom() {
+    const pane = $('pane');
+    const pw = Math.max(pane.clientWidth - 2, 50), ph = Math.max(pane.clientHeight - 2, 50);
+    const W = st.W || 1, H = G.headH + (st.HB || 1);
+    let s;
+    if (st.zoom === 'fit') s = Math.min(pw / W, ph / H);
+    // 横幅：枠の幅に合わせて全員の箱を収める。文字が小さすぎる下限で横スクロールに切り替えるのはスマホ（700px 以下）だけ
+    else if (st.zoom === 'width') s = Math.min(narrowMQ.matches ? Math.max(pw / W, G.minScale) : pw / W, G.maxScale);
+    else s = 1;
+    s = Math.max(s, 0.15);
+    st.scale = s;
+    const head = $('actorsHead').firstChild, body = $('bodyWrap').firstChild;
+    if (!head || !body) return;
+    head.setAttribute('width', W * s); head.setAttribute('height', G.headH * s);
+    body.setAttribute('width', W * s); body.setAttribute('height', st.HB * s);
+    $('canvas').style.width = (W * s) + 'px';
+  }
+
+  // 今の矢印が見える位置へ図を動かす（図の中だけを動かす）
+  function scrollToCurrent(instant) {
+    const pane = $('pane');
+    const s = curStep(), row = st.rows[st.step];
+    if (!s || !row) return;
+    const k = st.scale, headPx = G.headH * k;
+    const pw = pane.clientWidth, ph = pane.clientHeight;
+    const top = headPx + row.y * k, bot = headPx + (row.y + row.h) * k;
+    let nt = pane.scrollTop, nl = pane.scrollLeft;
+    if (top - headPx < pane.scrollTop || bot > pane.scrollTop + ph) nt = Math.max(0, (top + bot) / 2 - headPx - (ph - headPx) / 2);
+    if (s.drawable) {
+      let a = Math.min(xOf(s.from), xOf(s.to)), b = Math.max(xOf(s.from), xOf(s.to));
+      if (s.kind === 'self') {
+        a = row.selfLeft ? a - 44 - (row.lblW || 0) - 6 : a - G.boxW / 2 - 8;
+        b = row.selfLeft ? b + G.boxW / 2 + 8 : b + 44 + (row.lblW || 0) + 6;
+        a *= k; b *= k;
+      } else { a = (a - G.boxW / 2 - 8) * k; b = (b + G.boxW / 2 + 8) * k; }
+      if (a < pane.scrollLeft || b > pane.scrollLeft + pw) nl = (b - a <= pw) ? Math.max(0, (a + b) / 2 - pw / 2) : Math.max(0, a);
+    }
+    if (nt === pane.scrollTop && nl === pane.scrollLeft) return;
+    pane.scrollTo({ top: nt, left: nl, behavior: (instant || reduceMotion.matches) ? 'auto' : 'smooth' });
+  }
+
+  // ---------- 右：今の手の説明 ----------
+  function field(label, value, wide) {
+    const v = str(value);
+    return h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', { class: v ? null : 'empty' }, v || '—（書かれていません）'));
+  }
+  function stateChip(state) { return h('span', { class: 'state ' + state }, own(STATE_LABEL, state) || '不明'); }
+  function statusChip(status) {
+    if (!status) return h('span', { class: 'status' }, '—（書かれていません）');
+    return h('span', { class: 'status s-' + status }, str(own(statusMap, status)) || `不明（${status}）`);
+  }
+  function routeOf(s) {
+    const who = (a, fb) => h('span', { class: 'who', style: { '--c': a ? a.color : '#9aa5b1' } }, nameOf(a, fb));
+    const chip = h('span', { class: 'kind-chip ' + s.kind }, KIND_LABEL[s.kind]);
+    if (s.kind === 'self') return [who(s.from, s.fromId), h('span', null, '（自分の中）'), chip];
+    if (s.kind === 'note') return [chip, who(s.from, s.fromId), h('span', null, '〜'), who(s.to, s.toId)];
+    return [who(s.from, s.fromId), h('span', { 'aria-label': 'から' }, '→'), who(s.to, s.toId), chip];
+  }
+  function renderDetail() {
+    const box = $('detail');
+    const sc = curScene(), s = curStep();
+    if (!sc || !s) { box.replaceChildren(h('p', { class: 'empty-msg' }, '表示できる手がありません。データを確かめてください。')); return; }
+    const decs = s.decs.length
+      ? h('div', { class: 'dec-list' }, s.decs.map((x) => x.dec
+        ? h('button', { class: 'dec-btn', type: 'button', onclick: () => openDecision(x.dec.id) },
+          h('span', { class: 'dec-id' }, x.dec.id), h('span', { class: 't' }, x.dec.title), stateChip(x.dec.state))
+        : h('span', { class: 'empty-msg' }, `「${x.id}」（決まりの一覧にありません）`)))
+      : null;
+    box.replaceChildren(
+      h('div', { class: 'd-top' }, h('span', null, sc.title), h('span', { class: 'count' }, `${st.step + 1} / ${sc.steps.length}`)),
+      h('div', { class: 'd-route' }, routeOf(s)),
+      h('h2', { class: 'd-title', id: 'dTitle' }, s.label || '（名前なし）'),
+      h('dl', { class: 'd-fields' },
+        field('起きること', s.does, true),
+        field('画面に出るもの', s.screen),
+        field('記録されるもの', s.record),
+        h('div', null, h('dt', null, '決まり'), h('dd', { class: decs ? null : 'empty' }, decs || 'なし')),
+        h('div', null, h('dt', null, '作り終えたか'), h('dd', null, statusChip(s.status)))),
+      h('div', { class: 'd-nav' },
+        h('button', { class: 'btn', type: 'button', disabled: st.step === 0, onclick: () => step(-1) }, '← 前の手'),
+        h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手 →')));
+  }
+
+  // ---------- ダイアログ（決まり・一覧） ----------
+  const dlg = $('dlg');
+  function openDialog(title, ...kids) {
+    stopPlay();   // 読んでいる間に手が変わらないようにする
+    $('dlgTitle').textContent = title;
+    $('dlgBody').replaceChildren(...kids.flat(Infinity).filter(Boolean));
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+    $('dlgBody').scrollTop = 0;
+  }
+  function closeDialog() { if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); } }
+  $('dlgClose').addEventListener('click', closeDialog);
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDialog(); });
+  function jumpBtn(s) {
+    return h('li', null, h('button', { class: 'jump', type: 'button', onclick: () => { closeDialog(); go(s.scene.idx, s.idx); } },
+      h('span', { class: 'where' }, `${s.scene.title} ${s.idx + 1}`), s.label || '（名前なし）',
+      s.status === 'todo' ? [' ', h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手')] : null));
+  }
+  function usersList(dec) {
+    return dec.users.length ? h('ul', null, dec.users.map(jumpBtn)) : h('p', { class: 'empty-msg' }, 'この決まりを使っている手はありません。');
+  }
+  function openDecision(id) {
+    const dec = decisionById.get(id);
+    if (!dec) return;
+    openDialog(`決まり ${dec.id}`,
+      h('div', { class: 'row' }, h('strong', { id: 'decTitle' }, dec.title), ' ', stateChip(dec.state)),
+      h('p', { class: 'note' + (dec.note ? '' : ' empty-msg') }, dec.note || 'メモはありません。'),
+      h('h3', null, `この決まりを使っている手（${dec.users.length}）`),
+      h('div', { id: 'decUsers' }, usersList(dec)));
+  }
+  function openDecisionList() {
+    openDialog(`決まりの一覧（${decisions.length}件）`,
+      decisions.length ? decisions.map((d) => h('div', { class: 'dec-card' },
+        h('div', { class: 'row' }, h('span', { class: 'dec-id' }, d.id), h('strong', null, d.title), stateChip(d.state)),
+        d.note ? h('p', { class: 'note' }, d.note) : null,
+        h('h3', null, `使っている手（${d.users.length}）`),
+        usersList(d))) : h('p', { class: 'empty-msg' }, '決まりはまだありません。'));
+  }
+  function openTodoList() {
+    const groups = scenes.map((sc) => ({ sc, list: sc.steps.filter((s) => s.status === 'todo') })).filter((g) => g.list.length);
+    const total = groups.reduce((n, g) => n + g.list.length, 0);
+    openDialog(`${str(statusMap.todo) || '未着手'}の手の一覧（${total}件）`,
+      total ? groups.map((g) => [h('h3', null, g.sc.title), h('ul', null, g.list.map(jumpBtn))])
+        : h('p', { class: 'empty-msg' }, `${str(statusMap.todo) || '未着手'}の手はありません。`));
+  }
+
+  // ---------- 移動・再生 ----------
+  function go(si, idx, opts) {
+    opts = opts || {};
+    if (!scenes.length) return;
+    if (!opts.keepWarn) { const w = $('linkWarn'); if (w) w.remove(); }
+    si = Math.min(Math.max(si, 0), scenes.length - 1);
+    if (si !== st.scene) { stopPlay(); st.scene = si; renderSceneList(); renderStepList(); renderDiagram(); }
+    const n = curScene().steps.length;
+    st.step = n ? Math.min(Math.max(idx, 0), n - 1) : 0;
+    $('sceneList').querySelectorAll('.scene-btn').forEach((b, i) => b.setAttribute('aria-current', String(i === st.scene)));
+    revealScene();
+    renderDetail();
+    updateStepList();
+    updateDiagram();
+    updateButtons();
+    if (!opts.noHash) writeHash();
+    if (st.playing && !opts.fromTimer) schedule();
+  }
+  function step(d) { go(st.scene, st.step + d); }
+  // スマホで場面の並びが横に流れるとき、今の場面が見える所まで並びの中だけを動かす
+  function revealScene() {
+    const list = $('sceneList');
+    if (list.scrollWidth <= list.clientWidth + 2) return;
+    const btn = list.querySelectorAll('.scene-btn')[st.scene];
+    if (!btn) return;
+    const lr = list.getBoundingClientRect(), br = btn.getBoundingClientRect();
+    if (br.left < lr.left) list.scrollLeft -= (lr.left - br.left + 8);
+    else if (br.right > lr.right) list.scrollLeft += (br.right - lr.right + 8);
+  }
+  function updateButtons() {
+    const n = curScene() ? curScene().steps.length : 0;
+    $('bFirst').disabled = st.step === 0;
+    $('bPrev').disabled = st.step === 0;
+    $('bNext').disabled = st.step >= n - 1;
+    // 再生と一時停止は1つのボタン。印（path）と文字を一緒に差し替える
+    $('playIcon').setAttribute('d', st.playing ? 'M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z' : 'M4 2.5v11L13.5 8z');
+    $('playText').textContent = st.playing ? '一時停止' : '再生';
+    $('bPlay').setAttribute('aria-label', st.playing ? '一時停止' : '再生');
+    $('bPlay').setAttribute('data-state', st.playing ? 'playing' : 'paused');
+  }
+  // 説明の長さに応じて1手の待ち時間を決める
+  function waitFor(s) {
+    const chars = (s.label + s.does + s.screen + s.record).length;
+    return Math.min(Math.max(1400 + chars * 45, 2000), 9000) * SPEED[st.speed];
+  }
+  function schedule() {
+    clearTimeout(st.timer);
+    if (!st.playing) return;
+    const n = curScene().steps.length;
+    if (st.step >= n - 1) { endPlay(); return; }      // 最後の手で止まる
+    st.timer = setTimeout(() => {
+      if (!st.playing) return;
+      go(st.scene, st.step + 1, { fromTimer: true });
+      if (st.step >= curScene().steps.length - 1) endPlay(); else schedule();
+    }, waitFor(curStep()));
+  }
+  function startPlay() {
+    if (!curScene() || !curScene().steps.length) return;
+    if (st.step >= curScene().steps.length - 1) go(st.scene, 0);   // 最後なら最初から
+    st.playing = true; updateButtons(); startDot(); schedule();
+  }
+  // 一時停止：手を進めるタイマーと点の動き（requestAnimationFrame）の両方を止める
+  function stopPlay() { st.playing = false; clearTimeout(st.timer); cancelAnimationFrame(rafId); updateButtons(); }
+  // 最後の手に着いたとき：手を進めるのはやめるが、点は受ける側まで1回動かしてから止める
+  function endPlay() { st.playing = false; clearTimeout(st.timer); updateButtons(); startDot(); }
+  function togglePlay() { if (st.playing) stopPlay(); else startPlay(); }
+
+  // ---------- 役割で強調 ----------
+  function setRole(key) {
+    st.role = key;
+    $('roleBtns').querySelectorAll('.btn').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-role') === key)));
+    updateStepList(); updateDiagram();
+  }
+
+  // ---------- リンク ----------
+  function hashOf(s) { return '#' + encodeURIComponent(s.scene.key) + '/' + encodeURIComponent(s.id); }
+  function writeHash() {
+    const s = curStep();
+    if (!s) return;
+    const want = hashOf(s);
+    if (location.hash !== want) { try { history.replaceState(null, '', want); } catch (e) { /* 書けない環境では何もしない */ } }
+  }
+  function readHash() {
+    let raw = location.hash.replace(/^#/, '');
+    try { raw = decodeURIComponent(raw); } catch (e) { /* そのまま使う */ }
+    if (!raw) { go(0, 0, { noHash: false }); return; }
+    const parts = raw.split('/');
+    if (parts.length > 2) { showLinkWarning(raw); go(0, 0, { noHash: true, keepWarn: true }); return; }
+    const [key, id] = parts;
+    const si = scenes.findIndex((sc) => sc.key === key);
+    if (si < 0) { showLinkWarning(raw); go(0, 0, { noHash: true, keepWarn: true }); return; }
+    if (id == null || id === '') { go(si, 0); return; }
+    const idx = scenes[si].steps.findIndex((s) => s.id === id);
+    if (idx < 0) { showLinkWarning(raw); go(si, 0, { noHash: true, keepWarn: true }); return; }
+    go(si, idx);
+  }
+  // 共有用のリンク。URL の ? 以降（閲覧用の鍵などが入ることがある）は写さない
+  function stepUrl() { const s = curStep(); return location.origin + location.pathname + (s ? hashOf(s) : ''); }
+  let toastTimer = 0;
+  function toast(msg, ms) {
+    let t = document.querySelector('.toast');
+    if (!t) { t = h('div', { class: 'toast', role: 'status' }); document.body.appendChild(t); }
+    t.textContent = msg;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.remove(), ms || 2200);
+  }
+  function showLinkBox(url, note) {
+    const old = document.querySelector('.linkbox');
+    if (old) old.remove();
+    const input = h('input', { type: 'text', readonly: true, value: url, 'aria-label': 'この手のリンク' });
+    const box = h('div', { class: 'linkbox', role: 'dialog', 'aria-label': 'リンクのコピー' },
+      h('div', null, 'クリップボードを使えませんでした。下の文字を選んだ状態にしたので、コピーしてください。'),
+      note ? h('div', { class: 'linknote' }, note) : null,
+      input,
+      h('button', { class: 'btn', type: 'button', onclick: () => box.remove() }, '閉じる'));
+    document.body.appendChild(box);
+    input.focus(); input.select();
+  }
+  const SHARE_NOTE = 'ほかの人と共有するには Web サーバーに置いてください。';
+  async function copyLink() {
+    const s = curStep();
+    if (!s) return;
+    // file: で開いているときは、端末のフォルダ名が入らないよう「#key/id」の部分だけを写す
+    const local = location.protocol === 'file:';
+    const text = local ? hashOf(s) : stepUrl();
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error('clipboard なし');
+      await navigator.clipboard.writeText(text);
+      if (local) toast(`「${text}」を写しました。${SHARE_NOTE}`, 4500);
+      else toast('この手のリンクをコピーしました');
+    } catch (e) { showLinkBox(text, local ? SHARE_NOTE : ''); }
+  }
+
+  // ---------- 印刷用の手順書 ----------
+  function renderPrint() {
+    const doc = $('printDoc');
+    const out = [h('h1', null, str(meta.title) || 'コマ送り仕様書'), meta.subtitle ? h('p', null, str(meta.subtitle)) : null];
+    scenes.forEach((sc, si) => {
+      out.push(h('h2', null, `場面${si + 1}　${sc.title}`));
+      if (sc.desc) out.push(h('p', null, sc.desc));
+      sc.steps.forEach((s, i) => {
+        const route = s.kind === 'self' ? `${nameOf(s.from, s.fromId)}（自分の中）`
+          : s.kind === 'note' ? `補足：${nameOf(s.from, s.fromId)} 〜 ${nameOf(s.to, s.toId)}`
+            : `${nameOf(s.from, s.fromId)} → ${nameOf(s.to, s.toId)}（${KIND_LABEL[s.kind]}）`;
+        const decText = s.decs.length ? s.decs.map((x) => x.dec ? `${x.dec.id} ${x.dec.title}（${own(STATE_LABEL, x.dec.state) || '不明'}）` : `${x.id}（一覧にありません）`).join('\n') : 'なし';
+        out.push(h('div', { class: 'p-step' },
+          h('h3', null, `${i + 1}. ${route}：${s.label || '（名前なし）'}`),
+          h('dl', null,
+            h('dt', null, '起きること'), h('dd', null, s.does || '—'),
+            h('dt', null, '画面'), h('dd', null, s.screen || '—'),
+            h('dt', null, '記録'), h('dd', null, s.record || '—'),
+            h('dt', null, '決まり'), h('dd', null, decText),
+            h('dt', null, '作り終えたか'), h('dd', null, s.status ? (str(own(statusMap, s.status)) || s.status) : '—'))));
+      });
+    });
+    out.push(h('h2', null, '決まりの一覧'));
+    out.push(h('table', null,
+      h('thead', null, h('tr', null, h('th', null, 'id'), h('th', null, '決まり'), h('th', null, '状態'), h('th', null, 'メモ'))),
+      h('tbody', null, decisions.map((d) => h('tr', null, h('td', null, d.id), h('td', null, d.title), h('td', null, own(STATE_LABEL, d.state) || '不明'), h('td', null, d.note || '—'))))));
+    // 作者の表示。残してもらえるとうれしいが、消しても構わない。
+    out.push(h('p', { class: 'p-credit' }, CREDIT_TEXT, '　', REPO_URL));
+    doc.replaceChildren(...out.filter(Boolean));
+  }
+
+  // ---------- 操作のつなぎ込み ----------
+  const selSpeed = $('selSpeed'), selZoom = $('selZoom');
+  selSpeed.value = st.speed; selZoom.value = st.zoom;
+  selSpeed.addEventListener('change', () => { st.speed = Object.hasOwn(SPEED, selSpeed.value) ? selSpeed.value : 'normal'; savePrefs(); startDot(); if (st.playing) schedule(); });
+  selZoom.addEventListener('change', () => { st.zoom = selZoom.value; savePrefs(); applyZoom(); scrollToCurrent(true); });
+  $('bFirst').addEventListener('click', () => go(st.scene, 0));
+  $('bPrev').addEventListener('click', () => step(-1));
+  $('bNext').addEventListener('click', () => step(1));
+  $('bPlay').addEventListener('click', togglePlay);
+  $('bCopy').addEventListener('click', copyLink);
+  $('bDecs').addEventListener('click', openDecisionList);
+  $('bTodos').addEventListener('click', openTodoList);
+  { // STATUS の todo の言葉を変えたときは、ボタンの文字もそれに合わせる
+    const word = str(statusMap.todo) || '未着手', b = $('bTodos');
+    b.setAttribute('aria-label', `${word}の手の一覧`);
+    b.querySelector('span').firstChild.nodeValue = word;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (dlg.open || document.querySelector('.linkbox')) return;
+    const t = e.target;
+    const tag = t && t.tagName;
+    // 入力欄を操作中はそちらを優先
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (t && t.isContentEditable)) return;
+    const onControl = tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY';
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); go(st.scene, 0); }
+    else if (e.key === ' ' || e.key === 'Spacebar') {
+      if (onControl) return;   // ボタンの上の Space はボタンを押す動きを優先
+      e.preventDefault(); togglePlay();
+    }
+  });
+  window.addEventListener('hashchange', readHash);
+  if (window.ResizeObserver) {
+    let last = '';
+    new ResizeObserver(() => {
+      const p = $('pane'); const k = p.clientWidth + 'x' + p.clientHeight;
+      if (k === last) return; last = k; applyZoom();
+    }).observe($('pane'));
+  } else window.addEventListener('resize', applyZoom);
+  if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', startDot);
+
+  // ---------- 起動 ----------
+  renderDataIssues();
+  renderHead();
+  renderPrint();
+  st.scene = 0;
+  renderSceneList();
+  renderStepList();
+  renderDiagram();
+  readHash();
+  scrollToCurrent(true);
+})();
+</script>
+</body>
+</html>

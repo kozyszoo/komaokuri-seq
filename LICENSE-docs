@@ -1,0 +1,17 @@
+コマ送り仕様書（kozzy）の文章と頼み方の文面
+
+対象: README.md、docs/ の中の文書と画像、prompts/ の中の文面、skills/komaokuri-spec/ の SKILL.md と data-format.md
+（komaokuri-spec.html とその写し skills/komaokuri-spec/komaokuri-spec.html は MIT License です）
+
+これらは Creative Commons 表示 4.0 国際（CC BY 4.0）で公開しています。
+写したものや作り変えたものを公開・配布するときは、次のように表示してください。
+作り変えていないときは、最後の「一部改変」の行を省きます。
+
+  出典: コマ送り仕様書（kozzy）
+  https://github.com/kozyszoo/komaokuri-spec
+  CC BY 4.0 https://creativecommons.org/licenses/by/4.0/deed.ja
+  一部改変
+
+ライセンスの全文: https://creativecommons.org/licenses/by/4.0/legalcode.ja
+
+HTML とスクリプト（komaokuri-spec.html）は MIT License です（LICENSE）。
