@@ -250,6 +250,23 @@ button, select, input { font: inherit; color: inherit; }
 .status.s-todo { background: var(--todo-bg); color: var(--todo); }
 .d-nav { display: flex; gap: 8px; margin-top: 12px; }
 .d-nav .btn { flex: 1; justify-content: center; }
+.d-notes { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+.d-notes label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.d-notes textarea {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 76px; resize: vertical;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 13.5px; line-height: 1.5;
+}
+.d-notes textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.d-notes .hint, .dlg-body .hint { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
+.d-notes .send { margin-top: 8px; width: 100%; justify-content: center; }
+.mark-note { font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
+.notes-out {
+  display: block; width: 100%; box-sizing: border-box; min-height: 200px; margin-top: 10px; resize: vertical;
+  padding: 8px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink);
+  font: 12.5px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 
 /* ===== ダイアログ・お知らせ ===== */
 dialog { border: 1px solid var(--line); border-radius: 10px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); box-shadow: 0 12px 40px rgba(0,0,0,.2); color: var(--ink); }
@@ -815,6 +832,24 @@ const SCENES = [
   } catch (e) { /* 保存できない環境では覚えない */ }
   function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom })); } catch (e) { /* 何もしない */ } }
 
+  // ---------- 指摘（手ごとのメモ）。このブラウザの中にだけ保存し、外へは送らない ----------
+  const noteStore = 'komaokuri-notes:' + (str(meta.id) || 'default');
+  const notes = Object.create(null);   // 「場面のkey/手のid」→ 指摘の文
+  let notesSaved = true;
+  try {
+    const o = JSON.parse(localStorage.getItem(noteStore) || '{}');
+    if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'string' && o[k].trim()) notes[k] = o[k]; });
+  } catch (e) { /* 読めない環境では空から始める */ }
+  function saveNotes() {
+    try {
+      if (Object.keys(notes).length) localStorage.setItem(noteStore, JSON.stringify(notes));
+      else localStorage.removeItem(noteStore);
+      notesSaved = true;
+    } catch (e) { notesSaved = false; }
+  }
+  const noteKey = (s) => s.scene.key + '/' + s.id;
+  const noteCount = () => Object.keys(notes).length;
+
   const curScene = () => scenes[st.scene];
   const curStep = () => (curScene() ? curScene().steps[st.step] : null);
   const nameOf = (a, fallback) => (a ? oneLine(a.name) : `（不明：${fallback || '未指定'}）`);
@@ -873,6 +908,17 @@ const SCENES = [
         h('span', { class: 'dot' + (s.kind === 'note' ? ' note' : ''), style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
         h('span', { class: 'lbl' }, s.label || '（名前なし）'),
         s.status === 'todo' ? h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手') : null))));
+    updateNoteMarks();
+  }
+  function updateNoteMarks() {
+    const sc = curScene();
+    if (!sc) return;
+    $('stepList').querySelectorAll('.list-btn').forEach((b, i) => {
+      const has = !!(sc.steps[i] && notes[noteKey(sc.steps[i])]);
+      const m = b.querySelector('.mark-note');
+      if (has && !m) b.appendChild(h('span', { class: 'mark-note' }, '指摘'));
+      else if (!has && m) m.remove();
+    });
   }
   function updateStepList() {
     const btns = $('stepList').querySelectorAll('.list-btn');
@@ -1124,7 +1170,33 @@ const SCENES = [
         h('div', null, h('dt', null, '作り終えたか'), h('dd', null, statusChip(s.status)))),
       h('div', { class: 'd-nav' },
         h('button', { class: 'btn', type: 'button', disabled: st.step === 0, onclick: () => step(-1) }, '← 前の手'),
-        h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手 →')));
+        h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手 →')),
+      noteBox(s));
+  }
+  const NOTE_HINT = 'このブラウザの中にだけ保存されます。外へは送られません。';
+  function noteBox(s) {
+    const k = noteKey(s);
+    const ta = h('textarea', { id: 'noteText', rows: 3, 'aria-describedby': 'noteHint',
+      placeholder: 'この手への指摘や質問（例：通知の文面がまだ決まっていない）' });
+    ta.value = notes[k] || '';
+    const hint = h('p', { class: 'hint', id: 'noteHint' }, NOTE_HINT);
+    const send = h('button', { class: 'btn send', type: 'button', id: 'bSendNotes', onclick: openNotes });
+    const setSend = () => {
+      const n = noteCount();
+      send.textContent = n ? `指摘をまとめて Claude Code へ（${n}件）` : '指摘をまとめて Claude Code へ';
+      send.disabled = !n;
+    };
+    ta.addEventListener('focus', () => { if (st.playing) stopPlay(); });   // 書いている間に手が変わらないようにする
+    ta.addEventListener('input', () => {
+      const had = !!notes[k];
+      if (ta.value.trim()) notes[k] = ta.value; else delete notes[k];
+      saveNotes();
+      hint.textContent = notesSaved ? NOTE_HINT : 'このブラウザでは保存できません。ページを閉じると消えます。';
+      setSend();
+      if (had !== !!notes[k]) updateNoteMarks();
+    });
+    setSend();
+    return h('div', { class: 'd-notes' }, h('label', { for: 'noteText' }, 'この手への指摘'), ta, hint, send);
   }
 
   // ---------- ダイアログ（決まり・一覧） ----------
@@ -1170,6 +1242,67 @@ const SCENES = [
     openDialog(`${str(statusMap.todo) || '未着手'}の手の一覧（${total}件）`,
       total ? groups.map((g) => [h('h3', null, g.sc.title), h('ul', null, g.list.map(jumpBtn))])
         : h('p', { class: 'empty-msg' }, `${str(statusMap.todo) || '未着手'}の手はありません。`));
+  }
+
+  // 指摘をまとめて、Claude Code に貼れる文にする
+  function notesText() {
+    const items = [];
+    scenes.forEach((sc) => sc.steps.forEach((s) => { const v = notes[noteKey(s)]; if (v) items.push({ s, v }); }));
+    const known = new Set(items.map((x) => noteKey(x.s)));
+    const lost = Object.keys(notes).filter((k) => !known.has(k));
+    let file = location.pathname.split('/').pop() || '';
+    try { file = decodeURIComponent(file); } catch (e) { /* そのまま使う */ }
+    const n = items.length + lost.length;
+    const quote = (v) => v.trim().split(/\r?\n/).map((l) => '> ' + l);
+    const L = [
+      `コマ送り仕様書「${oneLine(meta.title) || '（題なし）'}」への指摘です（${n}件）。`,
+      `ファイル: ${file || '（名前なし）'}（META.id: ${str(meta.id) || 'なし'}）`,
+      '',
+      'お願い',
+      '- 指摘ごとに、どの手のデータ（SCENES・DECISIONS など）をどう直すかの案を、先に一覧で見せてください',
+      '- 仕様として決める必要がある指摘は、勝手に決めずに質問として返してください',
+      '- 「ここから書き換える」〜「ここまで書き換える」の外（仕組みのコード）は変えないでください',
+    ];
+    items.forEach(({ s, v }, i) => {
+      L.push('', `## ${i + 1}. 場面「${oneLine(s.scene.title)}」（${s.scene.key}）の${s.idx + 1}手目「${oneLine(s.label) || '（名前なし）'}」（id: ${s.id}）`,
+        `リンク: ${hashOf(s)}`, ...quote(v));
+    });
+    lost.forEach((k, j) => {
+      L.push('', `## ${items.length + j + 1}. 見つからない手（${k}）`,
+        '（データを直したあとで、この手が消えたか id が変わった可能性があります）', ...quote(notes[k]));
+    });
+    return { text: L.join('\n'), n, items };
+  }
+  function openNotes() {
+    const r = notesText();
+    const out = h('textarea', { class: 'notes-out', readonly: true, 'aria-label': 'Claude Code に貼る文' });
+    out.value = r.text;
+    const msg = h('p', { class: 'hint', role: 'status' });
+    const copyBtn = h('button', { class: 'btn primary', type: 'button' }, '文をコピー');
+    copyBtn.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard || !window.isSecureContext) throw new Error('clipboard なし');
+        await navigator.clipboard.writeText(r.text);
+        msg.textContent = 'コピーしました。Claude Code に貼り付けて送ってください。';
+      } catch (e) {
+        out.focus(); out.select();
+        msg.textContent = '自動でコピーできませんでした。選んだ状態の文をコピーしてください。';
+      }
+    });
+    let armed = false;
+    const clearBtn = h('button', { class: 'btn', type: 'button' }, '指摘をすべて消す');
+    clearBtn.addEventListener('click', () => {
+      if (!armed) { armed = true; clearBtn.textContent = 'もう一度押すと消えます'; return; }
+      Object.keys(notes).forEach((k) => { delete notes[k]; });
+      saveNotes(); closeDialog(); renderDetail(); updateNoteMarks();
+      toast('指摘をすべて消しました');
+    });
+    openDialog(`指摘をまとめて Claude Code へ（${r.n}件）`,
+      h('p', null, '下の文をコピーして、Claude Code に貼り付けて送ってください。この HTML のあるフォルダで Claude Code を開いておくと、そのまま直してもらえます。'),
+      r.items.length ? h('ul', null, r.items.map((x) => jumpBtn(x.s))) : null,
+      out,
+      h('div', { class: 'dlg-actions' }, copyBtn, clearBtn),
+      msg);
   }
 
   // ---------- 移動・再生 ----------
