@@ -28,7 +28,7 @@ SOFTWARE.
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
 <title>コマ送り仕様書</title>
 <style>
@@ -186,7 +186,7 @@ button, select, input { font: inherit; color: inherit; }
 .actor.on-from rect.box { filter: drop-shadow(0 0 5px rgba(36,88,214,.55)); }
 .actor.on-to rect.box { filter: drop-shadow(0 0 5px rgba(36,88,214,.35)); }
 .gutter { fill: #f6f7f9; }
-.step { cursor: pointer; transition: opacity .25s; }
+.step { cursor: pointer; }
 .step .hit { fill: transparent; }
 .step:hover .hit { fill: rgba(36,88,214,.05); }
 .step .num { font-size: 11.5px; fill: var(--faint); text-anchor: middle; font-variant-numeric: tabular-nums; }
@@ -213,6 +213,26 @@ button, select, input { font: inherit; color: inherit; }
 .step.current .note-box { stroke-width: 2.4; }
 .step.dim { opacity: .1; }
 .step.current.dim { opacity: .35; }
+.step { transition: opacity .25s; }
+/* 今の手の矢印のそばに重ねて出す吹き出し。図の線は動かさない。下に隠れた手も押せるようにする */
+.bubble {
+  position: absolute; z-index: 1; pointer-events: none; padding: 8px 13px 10px; border: 1.5px solid var(--accent); border-radius: 10px;
+  background: #fff; box-shadow: 0 3px 12px rgba(31,41,51,.14); font-size: 15px; line-height: 1.6;
+  white-space: pre-line; overflow-wrap: anywhere;
+}
+.bubble .b-who { display: block; font-size: 12px; line-height: 1.5; font-weight: 700; color: var(--accent); }
+.bubble::before {
+  content: ""; position: absolute; top: -7.5px; left: calc(var(--tip, 50%) - 6px); width: 12px; height: 12px;
+  background: #fff; border: solid var(--accent); border-width: 1.5px 0 0 1.5px; transform: rotate(45deg);
+}
+.bubble.above::before { top: auto; bottom: -7.5px; border-width: 0 1.5px 1.5px 0; }
+.bubble.notify { border-color: var(--notify); }
+.bubble.notify::before { border-color: var(--notify); }
+.bubble.notify .b-who { color: var(--notify); }
+.bubble.note { border-color: var(--note-line); }
+.bubble.note::before { border-color: var(--note-line); }
+.bubble.note .b-who { color: #7a5600; }
+@media (prefers-reduced-motion: reduce) { .step { transition: none; } }
 .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; pointer-events: none; }
 .dot.notify { fill: var(--notify); }
 
@@ -313,32 +333,58 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .dtools .legend { display: none; }
 }
 
-/* ===== 700px 以下（スマホ）：1列 ===== */
-@media (max-width: 700px) {
-  .app { display: flex; flex-direction: column; height: auto; }
+/* ===== スマホ：図を最初の画面に広く出し、送るボタンを下端に固定する ===== */
+.phone-only { display: none; }
+@media (max-width: 700px), (max-width: 1000px) and (max-height: 500px) {
+  .app { display: flex; flex-wrap: wrap; align-content: flex-start; height: auto; grid-template-columns: none; padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
+  .app > * { flex: 0 0 100%; min-width: 0; }
+  .phone-only { display: inline-flex; }
+  .bar, .scenes { display: contents; }
   .alerts { order: 0; }
-  .head { order: 1; border-right: 0; padding: 12px 14px 4px; }
-  .scenes { order: 2; border-right: 0; padding: 2px 8px 8px; }
-  .bar { order: 3; position: sticky; top: 0; padding: 6px 8px; gap: 4px 6px; box-shadow: 0 1px 0 var(--line); }
-  .detail { order: 4; max-height: none; border-top: 0; border-bottom: 1px solid var(--line); padding: 10px 14px 12px; }
-  .diagram { order: 5; }
-  .steps { order: 6; border-right: 0; overflow: visible; padding-top: 6px; }
-  .head h1 { font-size: 18px; }
-  .scenes .cap { display: none; }
-  .scene-list { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+  .app > .head { order: 0; flex: 1 1 0; border-right: 0; padding: 8px 12px 6px; }
+  .head h1 { font-size: 16px; }
+  .head .sub { margin: 0; font-size: 12px; }
+  .head .lead, .scenes .cap { display: none; }
+  .credit { order: 1; flex: none; margin: 0; padding: 11px 12px 6px 4px; font-size: 11px; background: var(--panel); }
+  .scene-list { order: 2; flex: 0 0 100%; min-width: 0; flex-direction: row; overflow-x: auto; gap: 6px; padding: 2px 12px 8px; background: var(--panel); scrollbar-width: none; }
   .scene-list li { flex: none; }
-  .scene-btn { border-color: var(--line); white-space: nowrap; padding: 4px 10px; font-size: 13px; }
-  .scene-desc { margin: 4px 4px 0; }
-  .btn { min-height: 34px; padding: 4px 8px; }
-  .btn .t-hide, .btn .t-long { display: none; }
-  .bar .group { gap: 4px; }
-  .bar .btn:not(.primary) { padding: 4px 7px; }
-  .btn.primary { min-width: 92px; }
-  .field .lab { display: none; }
+  .scene-btn { border-color: var(--line); white-space: nowrap; min-height: 40px; padding: 4px 12px; font-size: 13.5px; }
+  .diagram { order: 3; }
+  .dtools { flex-wrap: nowrap; overflow-x: auto; padding: 6px 12px; scrollbar-width: none; }
+  .dtools > * { flex: none; }
+  .dtools .group { flex-wrap: nowrap; }
+  .dtools .btn { min-height: 34px; }
+  .dtools #bBubble { order: -1; margin-right: 6px; }
+  .pane { flex: none; height: max(280px, calc(100dvh - 222px - env(safe-area-inset-bottom, 0px))); margin: 0 8px 10px; scrollbar-gutter: auto; }
+  .detail { order: 4; max-height: none; border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px; }
   .d-fields { grid-template-columns: 1fr; }
-  .d-title { font-size: 17px; margin: 4px 0 6px; }
-  .pane { height: 62vh; flex: none; margin: 0 8px 10px; }
-  .dtools { padding: 6px 8px; }
+  .d-nav { display: none; }
+  .d-notes textarea { font-size: 16px; }
+  .scene-desc { order: 5; flex: 0 0 100%; margin: 0; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); font-size: 13px; }
+  .bar > .group { order: 6; padding: 8px 12px 0; gap: 8px; }
+  .bar > .group:not(.g-move) { flex: 0 0 100%; }
+  .bar .btn { min-height: 40px; }
+  .field.zoom { display: none; }
+  .steps { order: 7; border-right: 0; overflow: visible; padding: 10px 10px 12px; margin-top: 10px; border-top: 1px solid var(--line); }
+  .list-btn { min-height: 40px; }
+  .bar > .g-move {
+    position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; flex-wrap: nowrap; background: var(--panel); border-top: 1px solid var(--line);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -2px 10px rgba(31,41,51,.08);
+  }
+  .g-move .btn { min-height: 48px; min-width: 48px; justify-content: center; }
+  .g-move .btn.primary { flex: 1; font-size: 15px; }
+  .g-move .t-hide { display: none; }
+  .g-move .btn svg { width: 18px; height: 18px; }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* スマホを横にしたとき：題を省き、図の高さを残す */
+@media (max-width: 1000px) and (max-height: 500px) {
+  .app > .head { display: none; }
+  .scene-list { order: 0; flex: 1 1 0; padding: 6px 12px; }
+  .dtools { padding: 2px 12px 6px; }
+  .bubble { padding: 5px 12px 6px; font-size: 14px; line-height: 1.5; }
+  .pane { height: max(160px, calc(100dvh - 176px - env(safe-area-inset-bottom, 0px))); }
 }
 
 /* ===== 印刷：文章の手順書 ===== */
@@ -365,11 +411,12 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 <div class="app" id="app">
   <!-- 操作の帯 -->
   <div class="bar" id="bar" role="toolbar" aria-label="操作">
-    <div class="group">
+    <div class="group g-move">
       <button class="btn" id="bFirst" type="button" title="最初へ（Home）" aria-label="最初へ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z" fill="currentColor"/></svg><span class="t-hide">最初へ</span></button>
       <button class="btn" id="bPrev" type="button" title="前（←）" aria-label="前"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z" fill="currentColor"/></svg><span class="t-hide">前</span></button>
       <button class="btn primary" id="bPlay" type="button" title="再生と一時停止（Space）"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M4 2.5v11L13.5 8z" fill="currentColor"/></svg><span id="playText">再生</span></button>
       <button class="btn" id="bNext" type="button" title="次（→）" aria-label="次"><span class="t-hide">次</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z" fill="currentColor"/></svg></button>
+      <button class="btn phone-only" id="bJump" type="button">説明</button>
     </div>
     <div class="group">
       <label class="field"><span class="lab">速さ</span>
@@ -379,7 +426,7 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
           <option value="fast">速め</option>
         </select>
       </label>
-      <label class="field"><span class="lab">図の大きさ</span>
+      <label class="field zoom"><span class="lab">図の大きさ</span>
         <select id="selZoom" aria-label="図の大きさ">
           <option value="fit">全体</option>
           <option value="width">横幅</option>
@@ -424,6 +471,7 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
     <div class="dtools" id="dtools">
       <span>強調:</span>
       <span class="group" id="roleBtns"></span>
+      <button class="btn" id="bBubble" type="button" title="今の手で何をするかを、図の中に吹き出しで出す">吹き出し</button>
       <span class="legend" aria-hidden="true">
         <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#66727f" stroke-width="1.5"/></svg>依頼</span>
         <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#66727f" stroke-width="1.5" stroke-dasharray="5 3"/></svg>返事</span>
@@ -434,6 +482,8 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
       <div class="canvas" id="canvas">
         <div class="actors-head" id="actorsHead"></div>
         <div id="bodyWrap"></div>
+        <!-- 右の説明と同じ文なので、読み上げからは外す -->
+        <div class="bubble" id="bubble" aria-hidden="true" hidden></div>
       </div>
     </div>
   </section>
@@ -677,9 +727,17 @@ const SCENES = [
   const LINK_LOST = 'このリンクの手は見つかりません（消されたか名前が変わった可能性があります）';
 
   // 図の寸法（SVG の座標）
-  const G = { gut: 40, padX: 12, colW: 134, boxW: 114, boxH: 46, headH: 64, top: 12, bottom: 22, minScale: 0.8, maxScale: 1.3 };
+  const G = { gut: 40, padX: 12, colW: 134, boxW: 114, boxH: 46, headH: 64, top: 12, bottom: 22, maxScale: 1.3 };
 
-  const narrowMQ = window.matchMedia ? window.matchMedia('(max-width: 700px)') : { matches: false };
+  // スマホでは、枠の幅から列の幅を決めて等倍で描く（縮めると文字が読めなくなるため）
+  const G_WIDE = Object.assign({ nameFs: 13, phone: false }, G);
+  function setGeometry(n) {
+    Object.assign(G, G_WIDE);
+    if (!narrowMQ.matches) return;
+    const colW = Math.min(G_WIDE.colW, Math.max(44, Math.floor(($('pane').clientWidth - 30) / Math.max(n, 1))));
+    Object.assign(G, { phone: true, gut: 26, padX: 2, colW, boxW: Math.min(colW - 4, G_WIDE.boxW), boxH: 42, headH: 56, nameFs: 11 });
+  }
+  const narrowMQ = window.matchMedia ? window.matchMedia('(max-width: 700px), (max-width: 1000px) and (max-height: 500px)') : { matches: false };
   const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
 
   // ---------- 小さな道具（データ由来の文字は必ず文字として入れる） ----------
@@ -824,13 +882,14 @@ const SCENES = [
 
   // ---------- 状態と設定の保存 ----------
   const store = 'komaokuri:' + (str(meta.id) || 'default');
-  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', scale: 1, W: 0, HB: 0, rows: [] };
+  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', bubble: true, scale: 1, W: 0, HB: 0, rows: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(store) || '{}');
     if (Object.hasOwn(SPEED, str(saved.speed))) st.speed = saved.speed;
     if (['fit', 'width', 'actual'].includes(saved.zoom)) st.zoom = saved.zoom;
+    if (typeof saved.bubble === 'boolean') st.bubble = saved.bubble;
   } catch (e) { /* 保存できない環境では覚えない */ }
-  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom })); } catch (e) { /* 何もしない */ } }
+  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom, bubble: st.bubble })); } catch (e) { /* 何もしない */ } }
 
   // ---------- 指摘（手ごとのメモ）。このブラウザの中にだけ保存し、外へは送らない ----------
   const noteStore = 'komaokuri-notes:' + (str(meta.id) || 'default');
@@ -943,7 +1002,7 @@ const SCENES = [
 
   // ---------- 図（SVG を自前で描く） ----------
   const xOf = (a) => G.gut + G.padX + G.colW * (a.idx + 0.5);
-  const rowH = (k) => (k === 'self' ? 62 : k === 'note' ? 46 : 48);
+  const rowH = (k) => (k === 'self' ? (G.phone ? 66 : 62) : k === 'note' ? 46 : 48);
   // 文字幅の見積もり（全角は1字、半角は0.6字）
   function textW(t, fs) { let w = 0; for (const ch of t) w += /[\u0000-\u00ff]/.test(ch) ? fs * 0.6 : fs; return w; }
   function fitText(t, maxW, fs) {
@@ -955,6 +1014,7 @@ const SCENES = [
   let dotEl = null;
   function renderDiagram() {
     const sc = curScene();
+    setGeometry(actors.length);
     const W = G.gut + G.padX * 2 + G.colW * Math.max(actors.length, 1);
     st.W = W;
     // 上端の箱
@@ -970,7 +1030,9 @@ const SCENES = [
         sv('rect', { class: 'bar-top', x: x - G.boxW / 2 + 1, y: 8.8, width: G.boxW - 2, height: 4, rx: 2 }));
       lines.forEach((ln, i) => {
         const y = 8 + G.boxH / 2 + (lines.length === 1 ? 5 : (i === 0 ? -3 : 13));
-        g.appendChild(sv('text', { x, y }, fitText(ln, G.boxW - 10, 13)));
+        const room = G.boxW - (G.phone ? 4 : 10);
+        const fs = G.phone ? Math.max(8.5, Math.min(G.nameFs, room / Math.max(textW(ln, 1), 1))) : G.nameFs;   // 狭い箱では字を少し小さくして収める
+        g.appendChild(sv('text', { x, y, style: `font-size:${fs}px` }, fitText(ln, room + 0.1, fs)));
       });
       head.appendChild(g);
     });
@@ -1006,12 +1068,21 @@ const SCENES = [
     }
     const x1 = xOf(s.from), x2 = xOf(s.to);
     if (s.kind === 'note') {
-      const l = Math.min(x1, x2) - G.boxW / 2 + 4, r = Math.max(x1, x2) + G.boxW / 2 - 4;
+      const l = G.phone ? G.gut + 4 : Math.min(x1, x2) - G.boxW / 2 + 4, r = G.phone ? W - 4 : Math.max(x1, x2) + G.boxW / 2 - 4;
       g.appendChild(sv('rect', { class: 'note-box', x: l, y: row.y + 7, width: r - l, height: row.h - 14, rx: 5 }));
       g.appendChild(sv('text', { class: 'note-txt', x: (l + r) / 2, y: row.y + row.h / 2 + 4, 'text-anchor': 'middle' }, fitText(s.label, r - l - 16, 12)));
       return g;
     }
     let d, tip, lx, ly, anchor;
+    if (s.kind === 'self' && G.phone) {   // 横に文字を置く幅が無いので、折り返しの上に置く
+      const sg = x1 + 40 > W ? -1 : 1, y1 = row.y + 27, y2 = row.y + 49;
+      const maxW = W - G.gut - 12, tw = Math.min(textW(s.label, 12), maxW);
+      const mid = Math.min(Math.max(x1, G.gut + 6 + tw / 2), W - 6 - tw / 2);
+      g.appendChild(sv('path', { class: 'line track', d: `M ${x1} ${y1} H ${x1 + sg * 28} V ${y2} H ${x1 + sg * 8}` }));
+      g.appendChild(sv('path', { class: 'head-tip', d: `M ${x1 + sg} ${y2} L ${x1 + sg * 10} ${y2 - 5} L ${x1 + sg * 10} ${y2 + 5} Z` }));
+      g.appendChild(sv('text', { class: 'lbl', x: mid, y: row.y + 18, 'text-anchor': 'middle' }, fitText(s.label, maxW, 12)));
+      return g;
+    }
     if (s.kind === 'self') {
       const y1 = row.y + 18, y2 = row.y + 44;
       // 右に収まらず左のほうが広いとき（右端の登場人物など）は、折り返しとラベルを左側に描く
@@ -1033,7 +1104,7 @@ const SCENES = [
     d = `M ${x1} ${ay} H ${x2 - dir * 9}`;
     tip = `M ${x2 - dir * 1} ${ay} L ${x2 - dir * 11} ${ay - 5} L ${x2 - dir * 11} ${ay + 5} Z`;
     const span = Math.abs(x2 - x1);
-    const maxW = Math.max(span - 14, 210);
+    const maxW = G.phone ? W - G.gut - 12 : Math.max(span - 14, 210);
     let mid = (x1 + x2) / 2;
     const tw = Math.min(textW(s.label, 12), maxW);
     mid = Math.min(Math.max(mid, G.gut + 6 + tw / 2), W - 6 - tw / 2);
@@ -1060,6 +1131,58 @@ const SCENES = [
     });
     startDot();
     scrollToCurrent();
+  }
+
+  // ---------- 吹き出し（今の手で何をするかを、矢印のそばに重ねて文章で出す） ----------
+  const BUB = { w: 460, gap: 9 };   // 画面の px。図を縮めても吹き出しの文字は縮めない
+  const bubbleText = (s) => s.does || s.label || '（名前なし）';   // does が無い手は手の名前で代える
+  function fillBubble(s) {
+    const who = s.kind === 'self' ? `${nameOf(s.from, s.fromId)}（自分の中）`
+      : s.kind === 'note' ? KIND_LABEL.note
+        : `${nameOf(s.from, s.fromId)} → ${nameOf(s.to, s.toId)}`;
+    const box = $('bubble');
+    box.className = 'bubble ' + s.kind;
+    box.replaceChildren(h('span', { class: 'b-who' }, `${s.idx + 1}. ${who}`), bubbleText(s));
+    return box;
+  }
+  // 図を縦に scrollTop まで動かしたときの置き場所を決める。矢印の下に入ればそこへ、入らなければ上へ重ねる。
+  // 矢印と吹き出しが枠に入りきらないときは false を返す（呼んだ側が図を動かす）
+  function placeBubble(scrollTop) {
+    const box = $('bubble'), pane = $('pane'), s = curStep(), row = st.rows[st.step], k = st.scale;
+    const on = !!(st.bubble && s && row);
+    box.hidden = !on;
+    st.bub = null;
+    if (!s || !row) return true;
+    const top = (G.headH + row.y) * k, bot = top + row.h * k;
+    const viewTop = scrollTop + G.headH * k, viewBot = scrollTop + pane.clientHeight;
+    const rowIn = top >= viewTop - 1 && bot <= viewBot + 1;
+    if (!on) return rowIn;
+    const cw = st.W * k, pw = pane.clientWidth;
+    const w = Math.min(window.innerHeight <= 500 ? 820 : BUB.w, Math.max(pw - 16, 120), cw - 8);
+    box.style.width = w + 'px';
+    fillBubble(s);
+    let cx = (s.drawable ? (xOf(s.from) + xOf(s.to)) / 2 : G.gut + 60) * k;
+    // 矢印が枠より長いときは、真ん中でなく送る側に寄せる（送る側の箱と吹き出しが一緒に見える）
+    if (s.drawable && (Math.abs(xOf(s.to) - xOf(s.from)) + G.boxW) * k > pw) {
+      cx = xOf(s.from) * k + (xOf(s.to) > xOf(s.from) ? 1 : -1) * (pw / 2 - G.boxW * k / 2 - 8);
+    }
+    const left = Math.max(4, Math.min(cx - w / 2, cw - w - 4));
+    const bh = box.offsetHeight + BUB.gap;
+    const below = bot + bh + 3 <= viewBot, above = !below && top - bh >= viewTop;
+    box.classList.toggle('above', above);
+    box.style.left = left + 'px';
+    box.style.top = (above ? top - bh : bot + BUB.gap) + 'px';
+    box.style.setProperty('--tip', Math.min(Math.max(cx - left, 18), w - 18) + 'px');
+    st.bub = { left, right: left + w };
+    return rowIn && (below || above);
+  }
+  function setBubble(on) {
+    st.bubble = on;
+    savePrefs();
+    $('bBubble').setAttribute('aria-pressed', String(on));
+    applyZoom();
+    scrollToCurrent(true);
+    if (st.playing) schedule();
   }
 
   // 送る側から受ける側へ点を動かす
@@ -1095,9 +1218,10 @@ const SCENES = [
     const pw = Math.max(pane.clientWidth - 2, 50), ph = Math.max(pane.clientHeight - 2, 50);
     const W = st.W || 1, H = G.headH + (st.HB || 1);
     let s;
-    if (st.zoom === 'fit') s = Math.min(pw / W, ph / H);
-    // 横幅：枠の幅に合わせて全員の箱を収める。文字が小さすぎる下限で横スクロールに切り替えるのはスマホ（700px 以下）だけ
-    else if (st.zoom === 'width') s = Math.min(narrowMQ.matches ? Math.max(pw / W, G.minScale) : pw / W, G.maxScale);
+    if (G.phone) s = 1;
+    else if (st.zoom === 'fit') s = Math.min(pw / W, ph / H);
+    // 横幅：枠の幅に合わせて全員の箱を収める
+    else if (st.zoom === 'width') s = Math.min(pw / W, G.maxScale);
     else s = 1;
     s = Math.max(s, 0.15);
     st.scale = s;
@@ -1106,9 +1230,10 @@ const SCENES = [
     head.setAttribute('width', W * s); head.setAttribute('height', G.headH * s);
     body.setAttribute('width', W * s); body.setAttribute('height', st.HB * s);
     $('canvas').style.width = (W * s) + 'px';
+    placeBubble(pane.scrollTop);
   }
 
-  // 今の矢印が見える位置へ図を動かす（図の中だけを動かす）
+  // 今の矢印か吹き出しが枠に入らないときだけ、図をスクロールする（図の中だけを動かす）
   function scrollToCurrent(instant) {
     const pane = $('pane');
     const s = curStep(), row = st.rows[st.step];
@@ -1117,17 +1242,24 @@ const SCENES = [
     const pw = pane.clientWidth, ph = pane.clientHeight;
     const top = headPx + row.y * k, bot = headPx + (row.y + row.h) * k;
     let nt = pane.scrollTop, nl = pane.scrollLeft;
-    if (top - headPx < pane.scrollTop || bot > pane.scrollTop + ph) nt = Math.max(0, (top + bot) / 2 - headPx - (ph - headPx) / 2);
+    if (!placeBubble(nt)) {
+      const max = Math.max(0, (G.headH + st.HB) * k - ph);
+      nt = Math.min(max, Math.max(0, Math.min((top + bot) / 2 - headPx - (ph - headPx) / 2, top - headPx)));
+      if (!placeBubble(nt)) { nt = Math.min(max, top - headPx); placeBubble(nt); }
+    }
     if (s.drawable) {
       let a = Math.min(xOf(s.from), xOf(s.to)), b = Math.max(xOf(s.from), xOf(s.to));
-      if (s.kind === 'self') {
+      if (s.kind === 'self' && !G.phone) {
         a = row.selfLeft ? a - 44 - (row.lblW || 0) - 6 : a - G.boxW / 2 - 8;
         b = row.selfLeft ? b + G.boxW / 2 + 8 : b + 44 + (row.lblW || 0) + 6;
         a *= k; b *= k;
       } else { a = (a - G.boxW / 2 - 8) * k; b = (b + G.boxW / 2 + 8) * k; }
+      if (st.bub) {   // 矢印と吹き出しが両方入らない幅では、吹き出しを切らさない
+        const a2 = Math.min(a, st.bub.left - 4), b2 = Math.max(b, st.bub.right + 4);
+        if (b2 - a2 <= pw) { a = a2; b = b2; } else { a = st.bub.left - 4; b = st.bub.right + 4; }
+      }
       if (a < pane.scrollLeft || b > pane.scrollLeft + pw) nl = (b - a <= pw) ? Math.max(0, (a + b) / 2 - pw / 2) : Math.max(0, a);
     }
-    if (nt === pane.scrollTop && nl === pane.scrollLeft) return;
     pane.scrollTo({ top: nt, left: nl, behavior: (instant || reduceMotion.matches) ? 'auto' : 'smooth' });
   }
 
@@ -1172,6 +1304,18 @@ const SCENES = [
         h('button', { class: 'btn', type: 'button', disabled: st.step === 0, onclick: () => step(-1) }, '← 前の手'),
         h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手 →')),
       noteBox(s));
+  }
+  // 狭い画面では説明の欄が図の上か下に来る。手ごとに高さが変わると図が動くので、場面の中の最大の高さで固定する
+  function reserveDetail() {
+    const box = $('detail'), sc = curScene(), keep = st.step;
+    if (box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;   // 書いている途中の欄は作り直さない
+    box.style.minHeight = '';
+    if (!sc || !sc.steps.length || window.innerWidth >= 1180 || narrowMQ.matches) return;
+    let max = 0;
+    sc.steps.forEach((s, i) => { st.step = i; renderDetail(); max = Math.max(max, box.offsetHeight); });
+    st.step = keep;
+    renderDetail();
+    box.style.minHeight = max + 'px';
   }
   const NOTE_HINT = 'このブラウザの中にだけ保存されます。外へは送られません。';
   function noteBox(s) {
@@ -1311,7 +1455,7 @@ const SCENES = [
     if (!scenes.length) return;
     if (!opts.keepWarn) { const w = $('linkWarn'); if (w) w.remove(); }
     si = Math.min(Math.max(si, 0), scenes.length - 1);
-    if (si !== st.scene) { stopPlay(); st.scene = si; renderSceneList(); renderStepList(); renderDiagram(); }
+    if (si !== st.scene) { stopPlay(); st.scene = si; renderSceneList(); renderStepList(); reserveDetail(); renderDiagram(); }
     const n = curScene().steps.length;
     st.step = n ? Math.min(Math.max(idx, 0), n - 1) : 0;
     $('sceneList').querySelectorAll('.scene-btn').forEach((b, i) => b.setAttribute('aria-current', String(i === st.scene)));
@@ -1348,7 +1492,10 @@ const SCENES = [
   // 説明の長さに応じて1手の待ち時間を決める
   function waitFor(s) {
     const chars = (s.label + s.does + s.screen + s.record).length;
-    return Math.min(Math.max(1400 + chars * 45, 2000), 9000) * SPEED[st.speed];
+    let ms = Math.min(Math.max(1400 + chars * 45, 2000), 9000);
+    // 吹き出しを出しているときは、その文を読み切れる長さまで延ばす（1字およそ0.1秒）
+    if (st.bubble) ms = Math.max(ms, Math.min(1500 + bubbleText(s).length * 100, 20000));
+    return ms * SPEED[st.speed];
   }
   function schedule() {
     clearTimeout(st.timer);
@@ -1474,6 +1621,8 @@ const SCENES = [
   selSpeed.value = st.speed; selZoom.value = st.zoom;
   selSpeed.addEventListener('change', () => { st.speed = Object.hasOwn(SPEED, selSpeed.value) ? selSpeed.value : 'normal'; savePrefs(); startDot(); if (st.playing) schedule(); });
   selZoom.addEventListener('change', () => { st.zoom = selZoom.value; savePrefs(); applyZoom(); scrollToCurrent(true); });
+  $('bBubble').setAttribute('aria-pressed', String(st.bubble));
+  $('bBubble').addEventListener('click', () => setBubble(!st.bubble));
   $('bFirst').addEventListener('click', () => go(st.scene, 0));
   $('bPrev').addEventListener('click', () => step(-1));
   $('bNext').addEventListener('click', () => step(1));
@@ -1503,14 +1652,32 @@ const SCENES = [
     }
   });
   window.addEventListener('hashchange', readHash);
+  // 枠の幅が変わったとき。スマホの寸法は枠の幅で決まるので、図を描き直す
+  let drawnFor = '';
+  function redraw() {
+    const key = narrowMQ.matches ? 'p' + $('pane').clientWidth : 'wide';
+    if (key !== drawnFor) { drawnFor = key; renderDiagram(); updateDiagram(); } else applyZoom();
+    scrollToCurrent(true);
+  }
+  // スマホの「説明」ボタン。図と説明の間を行き来する
+  const jumpToDetail = () => $('detail').getBoundingClientRect().top > window.innerHeight * 0.4;
+  function syncJump() { $('bJump').textContent = jumpToDetail() ? '説明' : '図'; }
+  $('bJump').addEventListener('click', () => {
+    const y = jumpToDetail() ? $('detail').getBoundingClientRect().top + window.scrollY - 8 : 0;
+    window.scrollTo({ top: y, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  });
+  window.addEventListener('scroll', syncJump, { passive: true });
   if (window.ResizeObserver) {
     let last = '';
     new ResizeObserver(() => {
       const p = $('pane'); const k = p.clientWidth + 'x' + p.clientHeight;
-      if (k === last) return; last = k; applyZoom();
+      if (k === last) return; last = k; redraw();
     }).observe($('pane'));
-  } else window.addEventListener('resize', applyZoom);
+  } else window.addEventListener('resize', redraw);
   if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', startDot);
+
+  let lastW = window.innerWidth;
+  window.addEventListener('resize', () => { if (window.innerWidth !== lastW) { lastW = window.innerWidth; reserveDetail(); } });
 
   // ---------- 起動 ----------
   renderDataIssues();
@@ -1519,6 +1686,7 @@ const SCENES = [
   st.scene = 0;
   renderSceneList();
   renderStepList();
+  reserveDetail();
   renderDiagram();
   readHash();
   scrollToCurrent(true);
