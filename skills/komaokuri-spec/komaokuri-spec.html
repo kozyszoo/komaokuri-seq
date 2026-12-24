@@ -74,18 +74,16 @@ button, select, input { font: inherit; color: inherit; }
   height: 100vh;
   height: 100dvh;
   grid-template-columns: 272px minmax(0, 1fr) 380px;
-  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-areas:
     "bar bar bar"
     "alerts alerts alerts"
     "head diagram detail"
-    "scenes diagram detail"
     "steps diagram detail";
 }
 .bar { grid-area: bar; }
 .alerts { grid-area: alerts; }
 .head { grid-area: head; }
-.scenes { grid-area: scenes; }
 .steps { grid-area: steps; }
 .diagram { grid-area: diagram; }
 .detail { grid-area: detail; }
@@ -103,7 +101,7 @@ button, select, input { font: inherit; color: inherit; }
   background: #fff; cursor: pointer; white-space: nowrap; font-size: 13px;
 }
 .btn:hover { background: #f2f5fa; }
-.btn:focus-visible, select:focus-visible, .list-btn:focus-visible, .scene-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.btn:focus-visible, select:focus-visible, .list-btn:focus-visible, .scene-btn:focus-visible, .tree-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .btn svg { width: 14px; height: 14px; flex: none; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; min-width: 98px; justify-content: center; }
 .btn.primary:hover { background: #1d4bbb; }
@@ -126,15 +124,15 @@ button, select, input { font: inherit; color: inherit; }
 .alert ul { margin: 4px 0 0; padding-left: 1.3em; max-height: 9.5em; overflow: auto; }
 .alert .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; color: inherit; }
 
-/* ===== 左の区画：題・場面・手の一覧 ===== */
-.head, .scenes, .steps { background: var(--panel); border-right: 1px solid var(--line); }
+/* ===== 左の区画：題と、場面の中に手を入れ子にした一覧 ===== */
+.head, .steps { background: var(--panel); border-right: 1px solid var(--line); }
 .head { padding: 14px 16px 8px; }
 .head h1 { margin: 0; font-size: 19px; line-height: 1.35; }
 .head .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .badge { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #eef0f4; color: var(--muted); font-size: 11px; font-weight: 600; vertical-align: 3px; border: 1px solid var(--line); }
 .head .lead { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
-.scenes { padding: 4px 10px 8px; }
-.scenes .cap, .steps .cap { margin: 4px 6px; font-size: 11px; font-weight: 700; color: var(--faint); letter-spacing: .05em; }
+.scenes { display: none; }   /* 場面の横並びはスマホだけ。広い画面では入れ子の一覧で選ぶ */
+.steps .cap { margin: 4px 6px; font-size: 11px; font-weight: 700; color: var(--faint); letter-spacing: .05em; }
 .scene-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .scene-btn {
   width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 6px;
@@ -143,7 +141,15 @@ button, select, input { font: inherit; color: inherit; }
 .scene-btn:hover { background: #f2f5fa; }
 .scene-btn[aria-current="true"] { background: var(--accent-soft); border-color: #c7d5f6; color: var(--accent); font-weight: 600; }
 .scene-btn .cnt { color: var(--faint); font-weight: 400; font-size: 11.5px; margin-left: 4px; }
-.scene-desc { margin: 6px 6px 0; font-size: 12px; color: var(--muted); white-space: pre-line; }
+.tree { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.tree-head { display: flex; align-items: stretch; gap: 2px; }
+.tree-head .scene-btn { flex: 1; min-width: 0; padding-left: 4px; }
+.tree-toggle { flex: none; width: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.tree-toggle:hover { background: #f2f5fa; }
+.tree-toggle svg { width: 10px; height: 10px; transition: transform .15s; }
+.tree-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.tree-body { padding: 2px 0 8px 22px; }
+.scene-desc { margin: 4px 6px; font-size: 12px; color: var(--muted); white-space: pre-line; }
 .steps { overflow: auto; padding: 0 10px 12px; min-height: 0; }
 .step-list { margin: 0; padding: 0; list-style: none; }
 .list-btn {
@@ -232,7 +238,7 @@ button, select, input { font: inherit; color: inherit; }
 .bubble.note { border-color: var(--note-line); }
 .bubble.note::before { border-color: var(--note-line); }
 .bubble.note .b-who { color: #7a5600; }
-@media (prefers-reduced-motion: reduce) { .step { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .step, .tree-toggle svg { transition: none; } }
 .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; pointer-events: none; }
 .dot.notify { fill: var(--notify); }
 
@@ -318,12 +324,11 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 @media (max-width: 1179px) {
   .app {
     grid-template-columns: 236px minmax(0, 1fr);
-    grid-template-rows: auto auto auto auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "bar bar"
       "alerts alerts"
       "head diagram"
-      "scenes diagram"
       "steps diagram"
       "steps detail";
   }
@@ -332,6 +337,16 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .d-fields > div.wide { grid-column: 1 / -1; }
   .dtools .legend { display: none; }
 }
+
+/* ===== 左の一覧を畳んだとき（スマホには左の一覧が無いので当てない） ===== */
+@media (min-width: 1001px), (min-width: 701px) and (min-height: 501px) {
+  .app.side-off > .head, .app.side-off > .steps { display: none; }
+  .app.side-off { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "bar" "alerts" "diagram" "detail"; }
+}
+@media (min-width: 1180px) {
+  .app.side-off { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "bar bar" "alerts alerts" "diagram detail"; }
+}
+@media (min-width: 1180px) and (max-width: 1439px) { .app.side-off { grid-template-columns: minmax(0, 1fr) 340px; } }
 
 /* ===== スマホ：図を最初の画面に広く出し、送るボタンを下端に固定する ===== */
 .phone-only { display: none; }
@@ -344,11 +359,11 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .app > .head { order: 0; flex: 1 1 0; border-right: 0; padding: 8px 12px 6px; }
   .head h1 { font-size: 16px; }
   .head .sub { margin: 0; font-size: 12px; }
-  .head .lead, .scenes .cap { display: none; }
+  .head .lead { display: none; }
   .credit { order: 1; flex: none; margin: 0; padding: 11px 12px 6px 4px; font-size: 11px; background: var(--panel); }
   .scene-list { order: 2; flex: 0 0 100%; min-width: 0; flex-direction: row; overflow-x: auto; gap: 6px; padding: 2px 12px 8px; background: var(--panel); scrollbar-width: none; }
   .scene-list li { flex: none; }
-  .scene-btn { border-color: var(--line); white-space: nowrap; min-height: 40px; padding: 4px 12px; font-size: 13.5px; }
+  .scene-list .scene-btn { border-color: var(--line); white-space: nowrap; min-height: 40px; padding: 4px 12px; font-size: 13.5px; }
   .diagram { order: 3; }
   .dtools { flex-wrap: nowrap; overflow-x: auto; padding: 6px 12px; scrollbar-width: none; }
   .dtools > * { flex: none; }
@@ -360,7 +375,11 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .d-fields { grid-template-columns: 1fr; }
   .d-nav { display: none; }
   .d-notes textarea { font-size: 16px; }
-  .scene-desc { order: 5; flex: 0 0 100%; margin: 0; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--panel); font-size: 13px; }
+  .tree .scene-btn { min-height: 40px; }
+  .tree-toggle { width: 40px; }
+  .tree-body { padding-left: 16px; }
+  .scene-desc { font-size: 13px; }
+  .bar > #bSide { display: none; }
   .bar > .group { order: 6; padding: 8px 12px 0; gap: 8px; }
   .bar > .group:not(.g-move) { flex: 0 0 100%; }
   .bar .btn { min-height: 40px; }
@@ -411,6 +430,7 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 <div class="app" id="app">
   <!-- 操作の帯 -->
   <div class="bar" id="bar" role="toolbar" aria-label="操作">
+    <button class="btn" id="bSide" type="button" aria-controls="steps"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM6 2.5v11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>一覧</button>
     <div class="group g-move">
       <button class="btn" id="bFirst" type="button" title="最初へ（Home）" aria-label="最初へ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z" fill="currentColor"/></svg><span class="t-hide">最初へ</span></button>
       <button class="btn" id="bPrev" type="button" title="前（←）" aria-label="前"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z" fill="currentColor"/></svg><span class="t-hide">前</span></button>
@@ -453,17 +473,15 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
     <p class="lead" id="hLead"></p>
   </header>
 
-  <!-- 左：場面の選択 -->
+  <!-- スマホ：場面の横並び -->
   <nav class="scenes" id="scenes" aria-label="場面">
-    <p class="cap">場面</p>
     <ul class="scene-list" id="sceneList"></ul>
-    <p class="scene-desc" id="sceneDesc"></p>
   </nav>
 
-  <!-- 左：手の一覧 -->
-  <section class="steps" id="steps" aria-label="手の一覧">
-    <p class="cap">この場面の手</p>
-    <ol class="step-list" id="stepList"></ol>
+  <!-- 左：場面と手の一覧（手は場面の中に入れ子で出す） -->
+  <section class="steps" id="steps" aria-label="場面と手の一覧">
+    <p class="cap">場面と手</p>
+    <ul class="tree" id="tree"></ul>
   </section>
 
   <!-- 真ん中：図 -->
@@ -882,14 +900,15 @@ const SCENES = [
 
   // ---------- 状態と設定の保存 ----------
   const store = 'komaokuri:' + (str(meta.id) || 'default');
-  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', bubble: true, scale: 1, W: 0, HB: 0, rows: [] };
+  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', bubble: true, side: true, scale: 1, W: 0, HB: 0, rows: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(store) || '{}');
+    if (typeof saved.side === 'boolean') st.side = saved.side;
     if (Object.hasOwn(SPEED, str(saved.speed))) st.speed = saved.speed;
     if (['fit', 'width', 'actual'].includes(saved.zoom)) st.zoom = saved.zoom;
     if (typeof saved.bubble === 'boolean') st.bubble = saved.bubble;
   } catch (e) { /* 保存できない環境では覚えない */ }
-  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom, bubble: st.bubble })); } catch (e) { /* 何もしない */ } }
+  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom, bubble: st.bubble, side: st.side })); } catch (e) { /* 何もしない */ } }
 
   // ---------- 指摘（手ごとのメモ）。このブラウザの中にだけ保存し、外へは送らない ----------
   const noteStore = 'komaokuri-notes:' + (str(meta.id) || 'default');
@@ -954,48 +973,66 @@ const SCENES = [
     $('sceneList').replaceChildren(...scenes.map((sc, i) => h('li', null,
       h('button', { class: 'scene-btn', type: 'button', 'aria-current': String(i === st.scene), onclick: () => go(i, 0) },
         sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手`)))));
-    const sc = curScene();
-    $('sceneDesc').textContent = sc ? sc.desc : '';
   }
-  function renderStepList() {
-    const sc = curScene();
-    const list = $('stepList');
-    if (!sc) { list.replaceChildren(); return; }
-    list.replaceChildren(...sc.steps.map((s, i) => h('li', null,
-      h('button', { class: 'list-btn', type: 'button', 'data-idx': i, onclick: () => go(st.scene, i) },
-        h('span', { class: 'no' }, i + 1),
-        h('span', { class: 'dot' + (s.kind === 'note' ? ' note' : ''), style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
-        h('span', { class: 'lbl' }, s.label || '（名前なし）'),
-        s.status === 'todo' ? h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手') : null))));
+  // 場面の中に手を入れ子にした一覧。最初に1回だけ作り、開閉と印だけを後から変える
+  const openScenes = new Set();
+  function renderTree() {
+    $('tree').replaceChildren(...scenes.map((sc, si) => {
+      const toggle = h('button', { class: 'tree-toggle', type: 'button', 'aria-controls': 'tree-' + si, onclick: () => {
+        if (openScenes.has(si)) openScenes.delete(si); else openScenes.add(si);
+        syncTree();
+      } });
+      toggle.innerHTML = '<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M3 1l5 4-5 4z" fill="currentColor"/></svg>';
+      return h('li', null,
+        h('div', { class: 'tree-head' }, toggle,
+          h('button', { class: 'scene-btn', type: 'button', onclick: () => { openScenes.add(si); go(si, 0); } },
+            sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手`))),
+        h('div', { class: 'tree-body', id: 'tree-' + si },
+          sc.desc ? h('p', { class: 'scene-desc' }, sc.desc) : null,
+          h('ol', { class: 'step-list' }, ...sc.steps.map((s, i) => h('li', null,
+            h('button', { class: 'list-btn', type: 'button', 'data-idx': i, onclick: () => go(si, i) },
+              h('span', { class: 'no' }, i + 1),
+              h('span', { class: 'dot' + (s.kind === 'note' ? ' note' : ''), style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
+              h('span', { class: 'lbl' }, s.label || '（名前なし）'),
+              s.status === 'todo' ? h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手') : null))))));
+    }));
     updateNoteMarks();
   }
+  function syncTree() {
+    [...$('tree').children].forEach((li, si) => {
+      const open = openScenes.has(si), t = li.querySelector('.tree-toggle');
+      li.querySelector('.tree-body').hidden = !open;
+      t.setAttribute('aria-expanded', String(open));
+      t.setAttribute('aria-label', `${scenes[si].title}の手を${open ? '閉じる' : '開く'}`);
+      li.querySelector('.scene-btn').setAttribute('aria-current', String(si === st.scene));
+    });
+  }
+  const treeBtns = (si) => { const li = $('tree').children[si]; return li ? [...li.querySelectorAll('.list-btn')] : []; };
   function updateNoteMarks() {
-    const sc = curScene();
-    if (!sc) return;
-    $('stepList').querySelectorAll('.list-btn').forEach((b, i) => {
-      const has = !!(sc.steps[i] && notes[noteKey(sc.steps[i])]);
+    scenes.forEach((sc, si) => treeBtns(si).forEach((b, i) => {
+      const has = !!notes[noteKey(sc.steps[i])];
       const m = b.querySelector('.mark-note');
       if (has && !m) b.appendChild(h('span', { class: 'mark-note' }, '指摘'));
       else if (!has && m) m.remove();
-    });
+    }));
   }
   function updateStepList() {
-    const btns = $('stepList').querySelectorAll('.list-btn');
-    const sc = curScene();
-    btns.forEach((b, i) => {
-      const s = sc.steps[i];
-      b.classList.toggle('cur', i === st.step);
-      b.classList.toggle('done-past', i < st.step);
-      b.classList.toggle('dim', !roleMatch(s));
-      if (i === st.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
-    });
-    // 一覧の中だけを動かす（ページ全体は動かさない）
+    syncTree();
+    scenes.forEach((sc, si) => treeBtns(si).forEach((b, i) => {
+      const here = si === st.scene;
+      b.classList.toggle('cur', here && i === st.step);
+      b.classList.toggle('done-past', here && i < st.step);
+      b.classList.toggle('dim', !roleMatch(sc.steps[i]));
+      if (here && i === st.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    }));
+    // 一覧の中だけを動かす（ページ全体は動かさない）。最初の手では場面の名前から見せる
     const box = $('steps');
-    const cur = btns[st.step];
-    if (cur && box.scrollHeight > box.clientHeight + 2) {
+    const cur = treeBtns(st.scene)[st.step];
+    if (cur && openScenes.has(st.scene) && box.scrollHeight > box.clientHeight + 2) {
       const bt = cur.getBoundingClientRect(), ct = box.getBoundingClientRect();
-      if (bt.top < ct.top + 30) box.scrollTop -= (ct.top + 30 - bt.top);
-      else if (bt.bottom > ct.bottom - 8) box.scrollTop += (bt.bottom - ct.bottom + 8);
+      const top = st.step === 0 ? $('tree').children[st.scene].getBoundingClientRect().top : bt.top;
+      if (top < ct.top + 30) box.scrollTop -= (ct.top + 30 - top);
+      else if (bt.bottom > ct.bottom - 8) box.scrollTop += Math.min(bt.bottom - ct.bottom + 8, top - ct.top - 8);
     }
   }
   function roleMatch(s) { return st.role === 'all' || (s.from && s.from.role === st.role); }
@@ -1455,7 +1492,7 @@ const SCENES = [
     if (!scenes.length) return;
     if (!opts.keepWarn) { const w = $('linkWarn'); if (w) w.remove(); }
     si = Math.min(Math.max(si, 0), scenes.length - 1);
-    if (si !== st.scene) { stopPlay(); st.scene = si; renderSceneList(); renderStepList(); reserveDetail(); renderDiagram(); }
+    if (si !== st.scene) { stopPlay(); openScenes.delete(st.scene); openScenes.add(si); st.scene = si; reserveDetail(); renderDiagram(); }
     const n = curScene().steps.length;
     st.step = n ? Math.min(Math.max(idx, 0), n - 1) : 0;
     $('sceneList').querySelectorAll('.scene-btn').forEach((b, i) => b.setAttribute('aria-current', String(i === st.scene)));
@@ -1621,6 +1658,18 @@ const SCENES = [
   selSpeed.value = st.speed; selZoom.value = st.zoom;
   selSpeed.addEventListener('change', () => { st.speed = Object.hasOwn(SPEED, selSpeed.value) ? selSpeed.value : 'normal'; savePrefs(); startDot(); if (st.playing) schedule(); });
   selZoom.addEventListener('change', () => { st.zoom = selZoom.value; savePrefs(); applyZoom(); scrollToCurrent(true); });
+  // 左の一覧を畳む・開く。選んだほうを覚える
+  function syncSide() {
+    $('app').classList.toggle('side-off', !st.side);
+    $('bSide').setAttribute('aria-expanded', String(st.side));
+    $('bSide').title = st.side ? '左の一覧を畳む' : '左の一覧を開く';
+  }
+  $('bSide').addEventListener('click', () => {
+    st.side = !st.side; savePrefs(); syncSide();
+    if (st.side) updateStepList();   // 畳んでいる間に進んだ手まで一覧を動かす
+    reserveDetail();
+  });
+  syncSide();
   $('bBubble').setAttribute('aria-pressed', String(st.bubble));
   $('bBubble').addEventListener('click', () => setBubble(!st.bubble));
   $('bFirst').addEventListener('click', () => go(st.scene, 0));
@@ -1684,8 +1733,10 @@ const SCENES = [
   renderHead();
   renderPrint();
   st.scene = 0;
+  openScenes.add(0);
   renderSceneList();
-  renderStepList();
+  renderTree();
+  syncTree();
   reserveDetail();
   renderDiagram();
   readHash();
