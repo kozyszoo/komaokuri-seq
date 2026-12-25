@@ -308,13 +308,14 @@ button, select, input { font: inherit; color: inherit; }
 .d-send textarea {
   display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 76px; resize: vertical;
   padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
-  font: inherit; font-size: 13.5px; line-height: 1.5;
+  font: inherit; font-size: 13.5px; line-height: 1.5; field-sizing: content; max-height: 300px;
 }
 .d-send textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .d-send .hint { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
 .d-send .hint.ok { color: var(--done); font-weight: 700; }
 .d-send .hint.ng { color: var(--err-ink); font-weight: 700; }
 .d-send .btn { margin-top: 8px; width: 100%; justify-content: center; box-sizing: border-box; text-decoration: none; }
+.d-send .btn[hidden] { display: none; }
 .mark-note { font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .notes-out {
   display: block; width: 100%; box-sizing: border-box; min-height: 200px; margin-top: 10px; resize: vertical;
@@ -947,7 +948,7 @@ const SCENES = [
       let status = s.status == null ? '' : str(s.status);
       if (status && !Object.hasOwn(statusMap, status)) { issues.push(`${w}の status「${status}」が STATUS にありません`); }
       const step = {
-        id, kind, label: str(s.label), does: str(s.does), screen: str(s.screen), record: str(s.record),
+        id, kind, label: str(s.label), does: str(s.does), screen: str(s.screen), record: str(s.record), ask: str(s.ask),
         from, to, fromId: str(s.from), toId: str(s.to), decs, status,
         act: str(s.act), head: s.head === true, drawable: !!(from && to), scene, idx: scene.steps.length,
       };
@@ -1482,6 +1483,15 @@ const SCENES = [
     if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'string') drafts[k] = o[k]; });
   } catch (e) { /* 読めない環境では空から始める */ }
   function saveDrafts() { try { localStorage.setItem(draftStore, JSON.stringify(drafts)); } catch (e) { /* 何もしない */ } }
+  // 最初から入れておく文。手順に ask があればそれを、無ければ手順の種類と進み具合に合う文を使う
+  function askOf(s) {
+    if (s.ask) return s.ask;
+    if (s.kind === 'note') return 'この補足に関係する手順を見て、終わっていないものと、次にやることを教えて。';
+    if (s.status === 'done') return 'この手順でできたものを見直して。直したほうがよい所があれば、直す前に案を見せて。';
+    return 'この手順を進めて。外への送信や公開の前には、内容を見せて確認を取って。終わったら、この図の進み具合も更新して。';
+  }
+  const draftOf = (s) => { const v = drafts[noteKey(s)]; return typeof v === 'string' ? v : askOf(s); };
+  const BLANK = '［ここに';   // 本人が書き換える所の目印。残っている間は送らない
   const SEND_HINT = '手順の名前と「すること」も一緒に送ります。';
   function newRid() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); }
   function syncSend(k) {   // 送っている間に別の手順へ移ることがあるので、今出ている手順のときだけ直す
@@ -1489,7 +1499,8 @@ const SCENES = [
     if (!ta || !s || noteKey(s) !== k) return;
     const x = sending[k] || {};
     const b = $('bSend'), hint = $('sendHint');
-    if (ta.value !== (drafts[k] || '')) ta.value = drafts[k] || '';
+    if (ta.value !== draftOf(s)) ta.value = draftOf(s);
+    $('bAsk').hidden = !!x.busy || ta.value === askOf(s);
     ta.readOnly = !!x.busy;
     b.disabled = !!x.busy || !ta.value.trim();
     b.textContent = x.busy ? '送っています…' : 'セッションに送る';
@@ -1497,8 +1508,15 @@ const SCENES = [
     hint.className = 'hint' + (x.msg && x.cls ? ' ' + x.cls : '');
   }
   async function sendPrompt(s) {
-    const k = noteKey(s), text = (drafts[k] || '').trim();
+    const k = noteKey(s), text = draftOf(s).trim();
     if (!text || (sending[k] && sending[k].busy)) return;
+    if (text.includes(BLANK)) {
+      sending[k] = { msg: '［ここに…］の所を書き換えてから送ってください。', cls: 'ng' };
+      syncSend(k);
+      const ta = $('sendText'), a = ta.value.indexOf(BLANK), z = ta.value.indexOf('］', a);
+      ta.focus(); ta.setSelectionRange(a, z < 0 ? a + BLANK.length : z + 1);
+      return;
+    }
     const x = sending[k] = { busy: true, rid: (sending[k] && sending[k].rid) || newRid() };
     syncSend(k);
     try {
@@ -1510,7 +1528,7 @@ const SCENES = [
       x.msg = str(d.message) || '送れませんでした。';
       x.cls = d.result === 'sent' ? 'ok' : 'ng';
       x.rid = '';
-      if (d.result === 'sent') { delete drafts[k]; saveDrafts(); }
+      if (d.result === 'sent') { drafts[k] = ''; saveDrafts(); }   // 続けて同じ文を送らないよう、空にしておく
     } catch (e) {   // 返事が無いときは番号を残す。もう一度押しても、届いていれば二重には送られない
       x.msg = '返事がありません。通信を確かめて、もう一度押してください。'; x.cls = 'ng';
     }
@@ -1524,13 +1542,13 @@ const SCENES = [
       return url ? h('div', { class: 'd-send' }, h('a', { class: 'btn', href: url + hashOf(s) }, 'Claude Code に送る画面を開く')) : null;
     }
     const x = sending[k] || {};
-    const ta = h('textarea', { id: 'sendText', rows: 3, maxlength: 4000, 'aria-describedby': 'sendHint',
-      placeholder: '例：この手順を進めて。終わったら済みにして' });
-    ta.value = drafts[k] || '';
+    const ta = h('textarea', { id: 'sendText', rows: 5, maxlength: 4000, 'aria-describedby': 'sendHint',
+      placeholder: '頼みたいことを書く' });
+    ta.value = draftOf(s);
     ta.readOnly = !!x.busy;
     ta.addEventListener('focus', () => { if (st.playing) stopPlay(); });
     ta.addEventListener('input', () => {
-      if (ta.value) drafts[k] = ta.value; else delete drafts[k];
+      if (ta.value === askOf(s)) delete drafts[k]; else drafts[k] = ta.value;
       saveDrafts();
       delete sending[k];
       syncSend(k);
@@ -1539,7 +1557,9 @@ const SCENES = [
       h('label', { for: 'sendText' }, 'この手順について Claude Code に頼む'), ta,
       h('p', { class: 'hint' + (x.msg && x.cls ? ' ' + x.cls : ''), id: 'sendHint', role: 'status' }, x.msg || SEND_HINT),
       h('button', { class: 'btn', type: 'button', id: 'bSend', disabled: !!x.busy || !ta.value.trim(), onclick: () => sendPrompt(s) },
-        x.busy ? '送っています…' : 'セッションに送る'));
+        x.busy ? '送っています…' : 'セッションに送る'),
+      h('button', { class: 'btn', type: 'button', id: 'bAsk', hidden: !!x.busy || ta.value === askOf(s),
+        onclick: () => { delete drafts[k]; delete sending[k]; saveDrafts(); syncSend(k); $('sendText').focus(); } }, '用意した文に戻す'));
   }
 
   // ---------- ダイアログ（決まり・一覧） ----------
