@@ -17,12 +17,12 @@ HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要
 
 ## クイックスタート
 
-[`komaokuri-spec.html`](komaokuri-spec.html) をダウンロードするか、リポジトリをクローンしてブラウザで開きます。
+[`komaokuri-seq.html`](komaokuri-seq.html) をダウンロードするか、リポジトリをクローンしてブラウザで開きます。
 
 ```sh
-git clone https://github.com/kozyszoo/komaokuri-spec.git
-cd komaokuri-spec
-open komaokuri-spec.html  # macOS の場合
+git clone https://github.com/kozyszoo/komaokuri-seq.git
+cd komaokuri-seq
+open komaokuri-seq.html  # macOS の場合
 ```
 
 架空の会議室予約システムを題材にしたサンプルが表示されます。
@@ -37,7 +37,7 @@ open komaokuri-spec.html  # macOS の場合
 
 ### データを編集する
 
-`komaokuri-spec.html` をコピーし、「ここから書き換える」から「ここまで書き換える」までのデータを編集します。1 つの手順は次のように記述します。
+`komaokuri-seq.html` をコピーし、「ここから書き換える」から「ここまで書き換える」までのデータを編集します。1 つの手順は次のように記述します。
 
 ```js
 { id: 'hold', from: 'server', kind: 'self', label: '重なりを確かめて確保する',
@@ -51,7 +51,7 @@ open komaokuri-spec.html  # macOS の場合
 ### AI に生成させる
 
 1. [`prompts/fill-template.txt`](prompts/fill-template.txt) の末尾に、仕様または Mermaid のシーケンス図を貼り付ける
-2. `komaokuri-spec.html` と `docs/data-format.md` を添えて AI に渡す
+2. `komaokuri-seq.html` と `docs/data-format.md` を添えて AI に渡す
 
 テンプレートを使わず、Mermaid の図を簡単なアニメーションにするだけの場合は、[`prompts/simple.txt`](prompts/simple.txt) を利用できます。
 
@@ -65,7 +65,7 @@ open komaokuri-spec.html  # macOS の場合
 
 ```sh
 mkdir -p ~/.claude/skills
-cp -R skills/komaokuri-spec ~/.claude/skills/
+cp -R skills/komaokuri-seq ~/.claude/skills/
 ```
 
 Claude Code で「この仕様をコマ送り仕様書にして」のように依頼すると、HTML が生成されます。
@@ -78,7 +78,7 @@ Claude Code で「この仕様をコマ送り仕様書にして」のように�
 
 ### Claude Code のセッションに指示を送る
 
-[herdr](https://herdr.dev) 上で Claude Code を実行している場合は、付属の [`session_send.py`](skills/komaokuri-spec/session_send.py) を使って、図の画面からセッションに指示を送信できます。設定方法と公開範囲の注意点は、[Claude Code のセッションへ送る欄](docs/data-format.md#claude-code-のセッションへ送る欄)を参照してください。
+[herdr](https://herdr.dev) 上で Claude Code を実行している場合は、付属の [`session_send.py`](skills/komaokuri-seq/session_send.py) を使って、図の画面からセッションに指示を送信できます。設定方法と公開範囲の注意点は、[Claude Code のセッションへ送る欄](docs/data-format.md#claude-code-のセッションへ送る欄)を参照してください。
 
 ## ライセンス
 

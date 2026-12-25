@@ -1,15 +1,15 @@
 ---
-name: komaokuri-spec
+name: komaokuri-seq
 description: 仕様・Mermaid のシーケンス図・会話の流れから「コマ送り仕様書」（シーケンス図の矢印を順に動かし、手順ごとに何をするかを吹き出しと横の欄に出す HTML 1枚）を作る。「コマ送り仕様書にして」「この流れを動く仕様書にして」「シーケンス図を順に動かして」「手順ごとに吹き出しで説明を出して」と言われたときに使う。
 ---
 
 # コマ送り仕様書を作る
 
-このフォルダに型（`komaokuri-spec.html`）と書き方（`data-format.md`）の写しが入っている。元は https://github.com/kozyszoo/komaokuri-spec 。
+このフォルダに型（`komaokuri-seq.html`）と書き方（`data-format.md`）の写しが入っている。元は https://github.com/kozyszoo/komaokuri-seq 。
 
 ## 手順
 
-1. このフォルダの `komaokuri-spec.html` を写して、作る図の名前でファイルを作る
+1. このフォルダの `komaokuri-seq.html` を写して、作る図の名前でファイルを作る
 2. `<script>` の中の「ここから書き換える」から「ここまで書き換える」までだけを、`data-format.md` に従って書き換える。それより下は変えない
    - `META` は題・役割の名前。`id` は図ごとに別の英数字にする
    - 人が動く手順書（運営・準備など）では、`META.fields` で説明の欄の見出しを中身に合う言葉へ変える（`data-format.md`「説明の欄の見出し」）。値の無い項目は見出しごと出ないので、「なし」で埋めない

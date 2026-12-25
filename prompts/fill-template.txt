@@ -1,4 +1,4 @@
-添付の komaokuri-spec.html は「コマ送り仕様書」の型、
+添付の komaokuri-seq.html は「コマ送り仕様書」の型、
 docs/data-format.md はその書き方です。
 <script> の中の「ここから書き換える」から
 「ここまで書き換える」までだけを書き換えて、

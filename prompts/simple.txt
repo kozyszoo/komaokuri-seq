@@ -21,7 +21,7 @@
 　外部と通信する処理も入れない
 ・いちばん下に小さく
 　「参考にした作り方 コマ送り仕様書 by kozzy
-　https://github.com/kozyszoo/komaokuri-spec」
+　https://github.com/kozyszoo/komaokuri-seq」
 　と入れる
 
 （ここにMermaidを貼る）

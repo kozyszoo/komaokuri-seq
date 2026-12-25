@@ -11,7 +11,7 @@
   GET  /<名前>/target  送り先のセッションの名前と様子
   POST /<名前>/send    書かれた文をセッションへ送る
 
-設定は ~/.config/komaokuri-spec/send.json。ほかの端末から使うときだけ、public_host と owner を足す
+設定は ~/.config/komaokuri-seq/send.json。ほかの端末から使うときだけ、public_host と owner を足す
 （tailscale serve で出す場合。owner は Tailscale のログイン名で、その人だけが使える）。
   {"public_host": "<ホスト名:ポート>", "owner": "<ログイン名>",
    "targets": {"<名前>": {"file": "<HTML のパス>", "session": "<セッションの ID>"}}}
@@ -33,7 +33,7 @@ from urllib.parse import unquote, urlsplit
 
 PORT = int(os.environ.get("SEND_PORT", "4332"))
 HERDR = os.environ.get("HERDR_BIN") or shutil.which("herdr") or "/opt/homebrew/bin/herdr"
-CONFIG = os.environ.get("SEND_CONFIG") or os.path.expanduser("~/.config/komaokuri-spec/send.json")
+CONFIG = os.environ.get("SEND_CONFIG") or os.path.expanduser("~/.config/komaokuri-seq/send.json")
 MAX_TEXT = 4000
 MAX_BODY = 64 * 1024
 MARK = '<meta name="session-send" content="1">'
