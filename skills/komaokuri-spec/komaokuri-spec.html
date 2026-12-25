@@ -73,7 +73,7 @@ button, select, input { font: inherit; color: inherit; }
   display: grid;
   height: 100vh;
   height: 100dvh;
-  grid-template-columns: 272px minmax(0, 1fr) 380px;
+  grid-template-columns: var(--lw, 272px) minmax(0, 1fr) var(--rw, 380px);
   grid-template-rows: auto auto auto minmax(0, 1fr);
   grid-template-areas:
     "bar bar bar"
@@ -87,6 +87,14 @@ button, select, input { font: inherit; color: inherit; }
 .steps { grid-area: steps; }
 .diagram { grid-area: diagram; }
 .detail { grid-area: detail; }
+/* 左右の欄の幅を変えるつまみ。欄の境目に重ねて置く */
+.grip { position: relative; z-index: 6; width: 11px; cursor: col-resize; touch-action: none; }
+.grip::after { content: ''; position: absolute; top: 0; bottom: 0; left: 4px; width: 3px; background: transparent; }
+.grip:hover::after, .grip.on::after, .grip:focus-visible::after { background: var(--accent); }
+.grip:focus-visible { outline: none; }
+.grip-l { grid-column: 1; grid-row: 3 / -1; justify-self: end; margin-right: -6px; }
+.grip-r { grid-area: detail; justify-self: start; margin-left: -6px; }
+.app.resizing { cursor: col-resize; user-select: none; -webkit-user-select: none; }
 
 /* ===== 操作の帯 ===== */
 .bar {
@@ -167,6 +175,9 @@ button, select, input { font: inherit; color: inherit; }
 .list-btn.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .list-btn.done-past .lbl { color: var(--muted); }
 .list-btn.dim { opacity: .35; }
+.mark-done { color: var(--done); background: var(--done-bg); }
+.mark-partial { color: var(--partial); background: var(--partial-bg); }
+.mark-done, .mark-partial { font-size: 10.5px; font-weight: 700; border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .mark-todo { font-size: 10.5px; font-weight: 700; color: var(--todo); background: var(--todo-bg); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 
 /* ===== 真ん中：図 ===== */
@@ -222,6 +233,9 @@ button, select, input { font: inherit; color: inherit; }
 .step.current.k-notify .head-tip { fill: var(--notify); }
 .step.current .lbl { font-weight: 700; }
 .step.current .num { fill: var(--accent); font-weight: 700; }
+.step .done-disc { fill: var(--done); }
+.step.is-done .num { fill: #fff; font-weight: 700; }
+.step .done-word { font-size: 10.5px; font-weight: 700; fill: var(--done); text-anchor: middle; }
 .step.current .note-box { stroke-width: 2.4; }
 .step.dim { opacity: .16; }
 .step.current.dim { opacity: .7; }
@@ -289,6 +303,18 @@ button, select, input { font: inherit; color: inherit; }
 .d-notes textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .d-notes .hint, .dlg-body .hint { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); }
 .d-notes .send { margin-top: 8px; width: 100%; justify-content: center; }
+.d-send { margin: 8px 0 12px; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fafbfc; }
+.d-send label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.d-send textarea {
+  display: block; width: 100%; box-sizing: border-box; margin-top: 4px; min-height: 76px; resize: vertical;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 13.5px; line-height: 1.5;
+}
+.d-send textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.d-send .hint { margin: 3px 0 0; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+.d-send .hint.ok { color: var(--done); font-weight: 700; }
+.d-send .hint.ng { color: var(--err-ink); font-weight: 700; }
+.d-send .btn { margin-top: 8px; width: 100%; justify-content: center; box-sizing: border-box; text-decoration: none; }
 .mark-note { font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .notes-out {
   display: block; width: 100%; box-sizing: border-box; min-height: 200px; margin-top: 10px; resize: vertical;
@@ -327,14 +353,14 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 
 /* ===== 1180〜1439px：真ん中の図を広く取る ===== */
 @media (min-width: 1180px) and (max-width: 1439px) {
-  .app { grid-template-columns: 248px minmax(0, 1fr) 340px; }
+  .app { grid-template-columns: var(--lw, 248px) minmax(0, 1fr) var(--rw, 340px); }
   .detail { padding: 12px 14px 14px; }
 }
 
 /* ===== 1179px 以下：説明を図の下へ回す ===== */
 @media (max-width: 1179px) {
   .app {
-    grid-template-columns: 236px minmax(0, 1fr);
+    grid-template-columns: var(--lw, 236px) minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
       "bar bar"
@@ -347,17 +373,18 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .d-fields { grid-template-columns: 1fr 1fr; column-gap: 16px; }
   .d-fields > div.wide { grid-column: 1 / -1; }
   .dtools .legend { display: none; }
+  .grip-r { display: none; }
 }
 
 /* ===== 左の一覧を畳んだとき（スマホには左の一覧が無いので当てない） ===== */
 @media (min-width: 1001px), (min-width: 701px) and (min-height: 501px) {
-  .app.side-off > .head, .app.side-off > .steps { display: none; }
+  .app.side-off > .head, .app.side-off > .steps, .app.side-off > .grip-l { display: none; }
   .app.side-off { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "bar" "alerts" "diagram" "detail"; }
 }
 @media (min-width: 1180px) {
-  .app.side-off { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "bar bar" "alerts alerts" "diagram detail"; }
+  .app.side-off { grid-template-columns: minmax(0, 1fr) var(--rw, 380px); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "bar bar" "alerts alerts" "diagram detail"; }
 }
-@media (min-width: 1180px) and (max-width: 1439px) { .app.side-off { grid-template-columns: minmax(0, 1fr) 340px; } }
+@media (min-width: 1180px) and (max-width: 1439px) { .app.side-off { grid-template-columns: minmax(0, 1fr) var(--rw, 340px); } }
 
 /* ===== スマホ：図を最初の画面に広く出し、送るボタンを下端に固定する ===== */
 .phone-only { display: none; }
@@ -385,12 +412,12 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .detail { order: 4; max-height: none; border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px; }
   .d-fields { grid-template-columns: 1fr; }
   .d-nav { display: none; }
-  .d-notes textarea { font-size: 16px; }
+  .d-notes textarea, .d-send textarea { font-size: 16px; }
   .tree .scene-btn { min-height: 40px; }
   .tree-toggle { width: 40px; }
   .tree-body { padding-left: 16px; }
   .scene-desc { font-size: 13px; }
-  .bar > #bSide { display: none; }
+  .bar > #bSide, .grip { display: none; }
   .bar > .group { order: 6; padding: 8px 12px 0; gap: 8px; }
   .bar > .group:not(.g-move) { flex: 0 0 100%; }
   .bar .btn { min-height: 40px; }
@@ -521,6 +548,10 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 
   <!-- 右：今の手順の説明 -->
   <aside class="detail" id="detail" aria-label="今の手順の説明" aria-live="polite"></aside>
+
+  <!-- 左右の欄の幅を変えるつまみ -->
+  <div class="grip grip-l" id="gripL" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="steps" aria-label="左の欄の幅" title="ドラッグで幅を変える。ダブルクリックで元の幅に戻す"></div>
+  <div class="grip grip-r" id="gripR" role="separator" tabindex="0" aria-orientation="vertical" aria-controls="detail" aria-label="右の欄の幅" title="ドラッグで幅を変える。ダブルクリックで元の幅に戻す"></div>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
@@ -653,8 +684,8 @@ const SCENES = [
         record: 'キャンセル待ち（部屋・時間・人・登録した時刻）',
         decisions: ['P2'], status: 'todo' },
       { id: 'wait-order', from: 'app', to: 'server', kind: 'note',
-        label: '未定：キャンセル待ちの順番の決め方（先着順か、会議の人数で決めるか）',
-        does: '順番の決め方が決まっていないので、登録の機能を作り始められない。',
+        label: '未定：キャンセル待ちの順番の決め方',
+        does: '先着順か、会議の人数で決めるかが決まっていないので、登録の機能を作り始められない。',
         decisions: ['P2'] },
     ] },
 
@@ -725,7 +756,8 @@ const SCENES = [
         record: '送ったお知らせの記録',
         decisions: ['D3'], status: 'partial' },
       { id: 'alt-room', from: 'user', to: 'server', kind: 'note',
-        label: '未定：代わりの部屋の案内（自動で移すか、本人に選んでもらうか）',
+        label: '未定：代わりの部屋の案内のしかた',
+        does: '別の部屋へ自動で移すか、本人に選んでもらうかが決まっていない。',
         decisions: ['P3'] },
       { id: 'stopped', from: 'server', to: 'staff', kind: 'reply', label: '利用停止と影響した予約の数を返す', act: 'に結果を返す',
         does: '利用停止にした部屋と、知らせた予約の数を総務へ返す。',
@@ -930,15 +962,16 @@ const SCENES = [
 
   // ---------- 状態と設定の保存 ----------
   const store = 'komaokuri:' + (str(meta.id) || 'default');
-  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', bubble: true, side: true, scale: 1, W: 0, HB: 0, rows: [] };
+  const st = { scene: 0, step: 0, playing: false, timer: 0, role: 'all', speed: 'normal', zoom: 'width', bubble: true, side: true, lw: 0, rw: 0, scale: 1, W: 0, HB: 0, rows: [] };
   try {
     const saved = JSON.parse(localStorage.getItem(store) || '{}');
     if (typeof saved.side === 'boolean') st.side = saved.side;
+    ['lw', 'rw'].forEach((k) => { if (Number.isFinite(saved[k]) && saved[k] > 0) st[k] = saved[k]; });
     if (Object.hasOwn(SPEED, str(saved.speed))) st.speed = saved.speed;
     if (['fit', 'width', 'actual'].includes(saved.zoom)) st.zoom = saved.zoom;
     if (typeof saved.bubble === 'boolean') st.bubble = saved.bubble;
   } catch (e) { /* 保存できない環境では覚えない */ }
-  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom, bubble: st.bubble, side: st.side })); } catch (e) { /* 何もしない */ } }
+  function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom, bubble: st.bubble, side: st.side, lw: st.lw, rw: st.rw })); } catch (e) { /* 何もしない */ } }
 
   // ---------- 質問・修正案（手順ごとのメモ）。このブラウザの中にだけ保存し、外へは送らない ----------
   const noteStore = 'komaokuri-notes:' + (str(meta.id) || 'default');
@@ -1006,10 +1039,14 @@ const SCENES = [
   function renderSceneList() {
     $('sceneList').replaceChildren(...scenes.map((sc, i) => h('li', null,
       h('button', { class: 'scene-btn', type: 'button', 'aria-current': String(i === st.scene), onclick: () => go(i, 0) },
-        sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手順`)))));
+        sc.title, h('span', { class: 'cnt' }, countOf(sc))))));
   }
   // 場面の中に手順を入れ子にした一覧。最初に1回だけ作り、開閉と印だけを後から変える
   const openScenes = new Set();
+  function countOf(sc) {
+    const n = sc.steps.filter((s) => s.status === 'done').length;
+    return `${sc.steps.length}手順${n ? `・${str(statusMap.done) || '済み'}${n}` : ''}`;
+  }
   function renderTree() {
     $('tree').replaceChildren(...scenes.map((sc, si) => {
       const toggle = h('button', { class: 'tree-toggle', type: 'button', 'aria-controls': 'tree-' + si, onclick: () => {
@@ -1020,7 +1057,7 @@ const SCENES = [
       return h('li', null,
         h('div', { class: 'tree-head' }, toggle,
           h('button', { class: 'scene-btn', type: 'button', onclick: () => { openScenes.add(si); go(si, 0); } },
-            sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手順`))),
+            sc.title, h('span', { class: 'cnt' }, countOf(sc)))),
         h('div', { class: 'tree-body', id: 'tree-' + si },
           sc.desc ? h('p', { class: 'scene-desc' }, sc.desc) : null,
           h('ol', { class: 'step-list' }, ...sc.steps.map((s, i) => h('li', null,
@@ -1029,7 +1066,7 @@ const SCENES = [
               s.kind === 'note' ? null : h('span', { class: 'dot', style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
               h('span', { class: 'lbl' }, s.label || '（名前なし）'),
               s.kind === 'note' ? null : h('span', { class: 'by phone-only' }, nameOf(s.from, s.fromId)),
-              s.status === 'todo' ? h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手') : null))))));
+              STATUS_KEYS.includes(s.status) ? h('span', { class: 'mark-' + s.status }, (s.status === 'done' ? '✓ ' : '') + (str(statusMap[s.status]) || s.status)) : null))))));
     }));
     updateNoteMarks();
   }
@@ -1150,7 +1187,13 @@ const SCENES = [
     g.appendChild(sv('rect', { class: 'rowbg', x: 0, y: row.y, width: W, height: row.h }));
     g.appendChild(sv('rect', { class: 'hit', x: 0, y: row.y, width: W, height: row.h }));
     const ay = row.y + Math.round(row.h * 0.66);
-    g.appendChild(sv('text', { class: 'num', x: G.gut / 2, y: (s.kind === 'self' ? row.y + 30 : ay) + 4 }, i + 1));
+    const ny = (s.kind === 'self' ? row.y + 30 : ay) + 4;
+    if (s.status === 'done') {   // 終わった手順は、番号を緑の丸に入れて下に ✓ を付ける
+      g.classList.add('is-done');
+      g.appendChild(sv('circle', { class: 'done-disc', r: 9.5, cx: G.gut / 2, cy: ny - 4 }));
+      g.appendChild(sv('text', { class: 'done-word', x: G.gut / 2, y: ny + 17 }, '✓'));
+    }
+    g.appendChild(sv('text', { class: 'num', x: G.gut / 2, y: ny }, i + 1));
     if (!s.drawable) {
       g.appendChild(sv('text', { class: 'bad', x: G.gut + 12, y: ay }, `描けません（登場する人が見つかりません）：${fitText(s.label, 360, G.lf)}`));
       return g;
@@ -1159,7 +1202,8 @@ const SCENES = [
     if (s.kind === 'note') {
       const l = G.phone ? G.gut + 4 : Math.min(x1, x2) - G.boxW / 2 + 4, r = G.phone ? W - 4 : Math.max(x1, x2) + G.boxW / 2 - 4;
       g.appendChild(sv('rect', { class: 'note-box', x: l, y: row.y + 7, width: r - l, height: row.h - 14, rx: 5 }));
-      g.appendChild(sv('text', { class: 'note-txt', x: (l + r) / 2, y: row.y + row.h / 2 + 4, 'text-anchor': 'middle' }, fitText(s.label, r - l - 16, G.lf)));
+      const room = r - l - 16, fs = Math.max(Math.min(G.lf, room / Math.max(textW(s.label, 1), 1)), 9.5);   // 長い文は字を少し小さくして収める
+      g.appendChild(sv('text', { class: 'note-txt', x: (l + r) / 2, y: row.y + row.h / 2 + 4, 'text-anchor': 'middle', style: `font-size:${fs}px` }, fitText(s.label, room + 0.1, fs)));
       return g;
     }
     let d, tip, lx, ly, anchor;
@@ -1377,7 +1421,9 @@ const SCENES = [
       h('div', { class: 'd-route' }, routeOf(s)),
       h('h2', { class: 'd-title', id: 'dTitle' }, s.label || '（名前なし）'),
       h('dl', { class: 'd-fields' },
-        field(FIELD.does, s.does, true),
+        field(FIELD.does, s.does, true)),
+      ...[sendBox(s)].filter(Boolean),
+      h('dl', { class: 'd-fields' },
         field(FIELD.screen, s.screen),
         field(FIELD.record, s.record),
         decs ? h('div', null, h('dt', null, FIELD.decisions), h('dd', null, decs)) : null,
@@ -1423,6 +1469,77 @@ const SCENES = [
     });
     setSend();
     return h('div', { class: 'd-notes' }, h('label', { for: 'noteText' }, 'この部分への質問・修正案'), ta, hint, send);
+  }
+
+  // ---------- Claude Code のセッションへ送る ----------
+  // 送れるのは session_send.py が配ったときだけ（配るときに meta の印を足す）。ほかの場所で開いたときは、送れる画面へのリンクを出す
+  const canSend = !!document.querySelector('meta[name="session-send"]');
+  const draftStore = 'komaokuri-send:' + (str(meta.id) || 'default');
+  const drafts = Object.create(null);   // 「場面のkey/手順のid」→ 書きかけの文
+  const sending = Object.create(null);  // 同じ手順の { busy, rid, msg, cls }
+  try {
+    const o = JSON.parse(localStorage.getItem(draftStore) || '{}');
+    if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'string') drafts[k] = o[k]; });
+  } catch (e) { /* 読めない環境では空から始める */ }
+  function saveDrafts() { try { localStorage.setItem(draftStore, JSON.stringify(drafts)); } catch (e) { /* 何もしない */ } }
+  const SEND_HINT = '手順の名前と「すること」も一緒に送ります。';
+  function newRid() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join(''); }
+  function syncSend(k) {   // 送っている間に別の手順へ移ることがあるので、今出ている手順のときだけ直す
+    const s = curStep(), ta = $('sendText');
+    if (!ta || !s || noteKey(s) !== k) return;
+    const x = sending[k] || {};
+    const b = $('bSend'), hint = $('sendHint');
+    if (ta.value !== (drafts[k] || '')) ta.value = drafts[k] || '';
+    ta.readOnly = !!x.busy;
+    b.disabled = !!x.busy || !ta.value.trim();
+    b.textContent = x.busy ? '送っています…' : 'セッションに送る';
+    hint.textContent = x.msg || SEND_HINT;
+    hint.className = 'hint' + (x.msg && x.cls ? ' ' + x.cls : '');
+  }
+  async function sendPrompt(s) {
+    const k = noteKey(s), text = (drafts[k] || '').trim();
+    if (!text || (sending[k] && sending[k].busy)) return;
+    const x = sending[k] = { busy: true, rid: (sending[k] && sending[k].rid) || newRid() };
+    syncSend(k);
+    try {
+      const res = await fetch(new URL('send', location.href), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rid: x.rid, doc: str(meta.title), scene: s.scene.title, key: k, label: s.label, does: s.does, text }),
+      });
+      const d = await res.json();
+      x.msg = str(d.message) || '送れませんでした。';
+      x.cls = d.result === 'sent' ? 'ok' : 'ng';
+      x.rid = '';
+      if (d.result === 'sent') { delete drafts[k]; saveDrafts(); }
+    } catch (e) {   // 返事が無いときは番号を残す。もう一度押しても、届いていれば二重には送られない
+      x.msg = '返事がありません。通信を確かめて、もう一度押してください。'; x.cls = 'ng';
+    }
+    x.busy = false;
+    syncSend(k);
+  }
+  function sendBox(s) {
+    const k = noteKey(s);
+    if (!canSend) {
+      const url = str(meta.sendUrl);
+      return url ? h('div', { class: 'd-send' }, h('a', { class: 'btn', href: url + hashOf(s) }, 'Claude Code に送る画面を開く')) : null;
+    }
+    const x = sending[k] || {};
+    const ta = h('textarea', { id: 'sendText', rows: 3, maxlength: 4000, 'aria-describedby': 'sendHint',
+      placeholder: '例：この手順を進めて。終わったら済みにして' });
+    ta.value = drafts[k] || '';
+    ta.readOnly = !!x.busy;
+    ta.addEventListener('focus', () => { if (st.playing) stopPlay(); });
+    ta.addEventListener('input', () => {
+      if (ta.value) drafts[k] = ta.value; else delete drafts[k];
+      saveDrafts();
+      delete sending[k];
+      syncSend(k);
+    });
+    return h('div', { class: 'd-send' },
+      h('label', { for: 'sendText' }, 'この手順について Claude Code に頼む'), ta,
+      h('p', { class: 'hint' + (x.msg && x.cls ? ' ' + x.cls : ''), id: 'sendHint', role: 'status' }, x.msg || SEND_HINT),
+      h('button', { class: 'btn', type: 'button', id: 'bSend', disabled: !!x.busy || !ta.value.trim(), onclick: () => sendPrompt(s) },
+        x.busy ? '送っています…' : 'セッションに送る'));
   }
 
   // ---------- ダイアログ（決まり・一覧） ----------
@@ -1723,11 +1840,61 @@ const SCENES = [
     $('bSide').title = st.side ? '左の一覧を畳む' : '左の一覧を開く';
   }
   $('bSide').addEventListener('click', () => {
-    st.side = !st.side; savePrefs(); syncSide();
+    st.side = !st.side; savePrefs(); syncSide(); applyWidths();
     if (st.side) updateStepList();   // 畳んでいる間に進んだ手順まで一覧を動かす
     reserveDetail();
   });
   syncSide();
+
+  // 左右の欄の幅。0 は既定の幅。選んだ幅は覚えておき、画面が狭いときは図の幅が残る所まで縮めて使う
+  const GRIPS = { lw: { grip: $('gripL'), box: $('steps'), min: 180, dir: 1 }, rw: { grip: $('gripR'), box: $('detail'), min: 260, dir: -1 } };
+  const PANE_MIN = 340;
+  function widthMax(k) {
+    const o = k === 'lw' ? 'rw' : 'lw';
+    const shown = o === 'lw' ? st.side : window.innerWidth >= 1180;
+    const other = shown ? GRIPS[o].box.offsetWidth : 0;
+    return Math.max(GRIPS[k].min, $('app').clientWidth - other - PANE_MIN);
+  }
+  function applyWidths() {
+    const app = $('app');
+    Object.keys(GRIPS).forEach((k) => app.style.removeProperty('--' + k));
+    if (narrowMQ.matches) return;
+    Object.keys(GRIPS).forEach((k) => {
+      const g = GRIPS[k], max = widthMax(k);
+      if (st[k]) app.style.setProperty('--' + k, Math.min(max, Math.max(g.min, st[k])) + 'px');
+      g.grip.setAttribute('aria-valuemin', g.min);
+      g.grip.setAttribute('aria-valuemax', Math.round(max));
+      g.grip.setAttribute('aria-valuenow', g.box.offsetWidth);
+    });
+  }
+  Object.keys(GRIPS).forEach((k) => {
+    const g = GRIPS[k];
+    const set = (w) => { st[k] = w ? Math.round(Math.min(widthMax(k), Math.max(g.min, w))) : 0; applyWidths(); };
+    const done = () => { savePrefs(); reserveDetail(); };
+    let from = null;
+    g.grip.addEventListener('pointerdown', (e) => {
+      if (e.button) return;
+      from = { x: e.clientX, w: g.box.offsetWidth, moved: false };
+      g.grip.setPointerCapture(e.pointerId); g.grip.classList.add('on'); $('app').classList.add('resizing');
+    });
+    g.grip.addEventListener('pointermove', (e) => {
+      if (!from || (!from.moved && Math.abs(e.clientX - from.x) < 3)) return;
+      from.moved = true; set(from.w + (e.clientX - from.x) * g.dir);
+    });
+    g.grip.addEventListener('lostpointercapture', () => {
+      const moved = from && from.moved;
+      from = null; g.grip.classList.remove('on'); $('app').classList.remove('resizing');
+      if (moved) done();
+    });
+    g.grip.addEventListener('dblclick', () => { set(0); done(); });
+    g.grip.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 16, ArrowLeft: -16 }[e.key];
+      if (!d || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault(); set(g.box.offsetWidth + d * g.dir); done();
+    });
+  });
+  applyWidths();
+  window.addEventListener('resize', applyWidths);
   $('bBubble').setAttribute('aria-pressed', String(st.bubble));
   $('bBubble').addEventListener('click', () => setBubble(!st.bubble));
   $('bFirst').addEventListener('click', () => go(st.scene, 0));
