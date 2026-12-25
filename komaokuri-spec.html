@@ -39,7 +39,7 @@ SOFTWARE.
   --panel: #ffffff;
   --ink: #1f2933;
   --muted: #5f6b7a;
-  --faint: #9aa5b1;
+  --faint: #687482;
   --line: #e1e5ea;
   --accent: #2458d6;
   --accent-soft: #e8eefc;
@@ -124,7 +124,7 @@ button, select, input { font: inherit; color: inherit; }
 .alert ul { margin: 4px 0 0; padding-left: 1.3em; max-height: 9.5em; overflow: auto; }
 .alert .x { border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; color: inherit; }
 
-/* ===== 左の区画：題と、場面の中に手を入れ子にした一覧 ===== */
+/* ===== 左の区画：題と、場面の中に手順を入れ子にした一覧 ===== */
 .head, .steps { background: var(--panel); border-right: 1px solid var(--line); }
 .head { padding: 14px 16px 8px; }
 .head h1 { margin: 0; font-size: 19px; line-height: 1.35; }
@@ -140,17 +140,19 @@ button, select, input { font: inherit; color: inherit; }
 }
 .scene-btn:hover { background: #f2f5fa; }
 .scene-btn[aria-current="true"] { background: var(--accent-soft); border-color: #c7d5f6; color: var(--accent); font-weight: 600; }
-.scene-btn .cnt { color: var(--faint); font-weight: 400; font-size: 11.5px; margin-left: 4px; }
+.scene-btn .cnt { color: var(--faint); font-weight: 400; font-size: 11.5px; margin-left: 4px; white-space: nowrap; }
 .tree { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .tree-head { display: flex; align-items: stretch; gap: 2px; }
 .tree-head .scene-btn { flex: 1; min-width: 0; padding-left: 4px; }
+.tree.pin > li { display: contents; }
+.tree.pin .tree-head { position: sticky; z-index: 1; background: var(--panel); padding: 1px 0; box-shadow: 0 0 0 1px var(--panel); }
 .tree-toggle { flex: none; width: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .tree-toggle:hover { background: #f2f5fa; }
 .tree-toggle svg { width: 10px; height: 10px; transition: transform .15s; }
 .tree-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .tree-body { padding: 2px 0 8px 22px; }
 .scene-desc { margin: 4px 6px; font-size: 12px; color: var(--muted); white-space: pre-line; }
-.steps { overflow: auto; padding: 0 10px 12px; min-height: 0; }
+.steps { overflow: auto; padding: 0 10px; min-height: 0; }
 .step-list { margin: 0; padding: 0; list-style: none; }
 .list-btn {
   display: grid; grid-template-columns: 22px 10px 1fr auto; align-items: center; gap: 6px;
@@ -160,7 +162,8 @@ button, select, input { font: inherit; color: inherit; }
 .list-btn:hover { background: #f2f5fa; }
 .list-btn .no { color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
 .list-btn .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #999); }
-.list-btn .dot.note { border-radius: 2px; background: var(--note-line); }
+.list-btn.note { grid-template-columns: 22px 1fr auto; font-weight: 700; margin-top: 4px; }
+.list-btn .by { color: var(--muted); font-size: 12px; font-weight: 400; }
 .list-btn.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .list-btn.done-past .lbl { color: var(--muted); }
 .list-btn.dim { opacity: .35; }
@@ -171,7 +174,10 @@ button, select, input { font: inherit; color: inherit; }
 .dtools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 12px; font-size: 12px; color: var(--muted); }
 .dtools .btn { min-height: 28px; padding: 2px 9px; font-size: 12px; }
 .dtools > * { min-width: 0; }
+.dtools #roleBtns { display: contents; }
 .dtools .legend { margin-left: auto; display: flex; gap: 4px 10px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.role-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+#bBubble[aria-pressed="true"]::before { content: "✓"; }
 .legend span { display: inline-flex; align-items: center; gap: 4px; }
 .legend svg { width: 26px; height: 8px; }
 .pane {
@@ -201,13 +207,13 @@ button, select, input { font: inherit; color: inherit; }
 .step.k-reply .line { stroke-dasharray: 6 4; }
 .step.k-notify .line { stroke: var(--notify); stroke-dasharray: 6 4; }
 .step.k-notify .head-tip { fill: var(--notify); }
-.step .lbl { font-size: 12px; fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.step .lbl { font-size: var(--lf, 12px); fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
 .step .note-box { fill: var(--note-bg); stroke: var(--note-line); stroke-width: 1.2; }
-.step .note-txt { font-size: 12px; fill: #5c4300; }
+.step .note-txt { font-size: var(--lf, 12px); fill: #5c4300; }
 .step .bad { font-size: 12px; fill: var(--err-line); }
 .step .rowbg { fill: transparent; }
-.step.past { opacity: .5; }
-.step.future { opacity: .28; }
+.step.past { opacity: .85; }
+.step.future { opacity: .75; }
 .step.current { opacity: 1; }
 .step.current .rowbg { fill: rgba(36,88,214,.06); }
 .step.current .line { stroke: var(--accent); stroke-width: 3; }
@@ -217,10 +223,10 @@ button, select, input { font: inherit; color: inherit; }
 .step.current .lbl { font-weight: 700; }
 .step.current .num { fill: var(--accent); font-weight: 700; }
 .step.current .note-box { stroke-width: 2.4; }
-.step.dim { opacity: .1; }
-.step.current.dim { opacity: .35; }
+.step.dim { opacity: .16; }
+.step.current.dim { opacity: .7; }
 .step { transition: opacity .25s; }
-/* 今の手の矢印のそばに重ねて出す吹き出し。図の線は動かさない。下に隠れた手も押せるようにする */
+/* 今の手順の矢印のそばに重ねて出す吹き出し。図の線は動かさない。下に隠れた手順も押せるようにする */
 .bubble {
   position: absolute; z-index: 1; pointer-events: none; padding: 8px 13px 10px; border: 1.5px solid var(--accent); border-radius: 10px;
   background: #fff; box-shadow: 0 3px 12px rgba(31,41,51,.14); font-size: 15px; line-height: 1.6;
@@ -242,15 +248,14 @@ button, select, input { font: inherit; color: inherit; }
 .dot { fill: var(--accent); stroke: #fff; stroke-width: 2; pointer-events: none; }
 .dot.notify { fill: var(--notify); }
 
-/* ===== 右：今の手の説明 ===== */
+/* ===== 右：今の手順の説明 ===== */
 .detail { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 14px 18px 16px; min-height: 0; }
 .d-top { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--muted); }
 .d-top .count { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink); white-space: nowrap; }
-.d-route { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 13px; }
+.d-route { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 13px; }
 .who { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
 .who::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #999); }
 .kind-chip { font-size: 11px; padding: 0 6px; border-radius: 4px; background: #eef0f4; color: var(--muted); }
-.kind-chip.notify { background: #e2f4e9; color: var(--notify); }
 .kind-chip.note { background: var(--note-bg); color: #7a5600; }
 .d-title { margin: 6px 0 8px; font-size: 18px; line-height: 1.4; }
 .d-fields { margin: 0; display: grid; gap: 8px; }
@@ -263,7 +268,6 @@ button, select, input { font: inherit; color: inherit; }
   border-radius: 6px; padding: 4px 8px; cursor: pointer; font-size: 13px; line-height: 1.45;
 }
 .dec-btn:hover { border-color: var(--accent); }
-.dec-id { font-weight: 700; font-variant-numeric: tabular-nums; }
 .dec-btn .t { flex: 1; }
 .state { font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 4px; white-space: nowrap; }
 .state.decided { background: var(--done-bg); color: var(--done); }
@@ -302,9 +306,17 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 .dlg-body h3 { font-size: 13px; margin: 14px 0 4px; color: var(--muted); }
 .dlg-body .note { white-space: pre-line; margin: 6px 0 0; }
 .dlg-body ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.jump { width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 13px; }
+.dlg-body h4 { font-size: 12.5px; margin: 10px 0 4px; color: var(--muted); }
+.jump { display: flex; gap: 8px; align-items: baseline; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 6px; padding: 5px 8px; cursor: pointer; font-size: 13px; }
 .jump:hover { border-color: var(--accent); background: #f7f9fe; }
-.jump .where { color: var(--muted); font-size: 12px; margin-right: 6px; }
+.jump .no { flex: none; min-width: 18px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.jump .t { flex: 1; min-width: 0; }
+.jump .by { flex: none; color: var(--muted); font-size: 12px; }
+.jump::after, .dec-btn::after { content: "›"; flex: none; color: var(--accent); font-weight: 700; }
+.note-item { margin: 4px 0 10px; padding: 0 8px; white-space: pre-line; overflow-wrap: anywhere; }
+.dlg-body details { margin-top: 10px; }
+.dlg-body summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.dlg-actions .end { margin-left: auto; }
 .dec-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
 .dec-card .row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .empty-msg { color: var(--faint); }
@@ -366,9 +378,9 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .diagram { order: 3; }
   .dtools { flex-wrap: nowrap; overflow-x: auto; padding: 6px 12px; scrollbar-width: none; }
   .dtools > * { flex: none; }
-  .dtools .group { flex-wrap: nowrap; }
+  .dtools #roleBtns { display: flex; flex-wrap: nowrap; }
   .dtools .btn { min-height: 34px; }
-  .dtools #bBubble { order: -1; margin-right: 6px; }
+  .dtools #bBubble { order: -1; margin-right: 6px; border-style: dashed; }
   .pane { flex: none; height: max(280px, calc(100dvh - 222px - env(safe-area-inset-bottom, 0px))); margin: 0 8px 10px; scrollbar-gutter: auto; }
   .detail { order: 4; max-height: none; border-left: 0; border-top: 1px solid var(--line); padding: 14px 16px; }
   .d-fields { grid-template-columns: 1fr; }
@@ -384,14 +396,15 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .bar .btn { min-height: 40px; }
   .field.zoom { display: none; }
   .steps { order: 7; border-right: 0; overflow: visible; padding: 10px 10px 12px; margin-top: 10px; border-top: 1px solid var(--line); }
-  .list-btn { min-height: 40px; }
+  .list-btn { min-height: 40px; grid-template-columns: 22px 10px 1fr; grid-auto-columns: auto; grid-auto-flow: column; }
+  .list-btn.note { grid-template-columns: 22px 1fr; }
   .bar > .g-move {
     position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; flex-wrap: nowrap; background: var(--panel); border-top: 1px solid var(--line);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -2px 10px rgba(31,41,51,.08);
   }
-  .g-move .btn { min-height: 48px; min-width: 48px; justify-content: center; }
+  .g-move .btn { min-height: 48px; min-width: 48px; padding: 4px 9px; justify-content: center; white-space: nowrap; }
   .g-move .btn.primary { flex: 1; font-size: 15px; }
-  .g-move .t-hide { display: none; }
+  .g-move .t-hide, .g-move #bFirst { display: none; }
   .g-move .btn svg { width: 18px; height: 18px; }
   .toast { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
 }
@@ -432,10 +445,11 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
     <button class="btn" id="bSide" type="button" aria-controls="steps"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM6 2.5v11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>一覧</button>
     <div class="group g-move">
       <button class="btn" id="bFirst" type="button" title="最初へ（Home）" aria-label="最初へ"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h2v10H3zM13 3v10L6 8z" fill="currentColor"/></svg><span class="t-hide">最初へ</span></button>
-      <button class="btn" id="bPrev" type="button" title="前（←）" aria-label="前"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z" fill="currentColor"/></svg><span class="t-hide">前</span></button>
+      <button class="btn" id="bPrev" type="button" title="前（←）" aria-label="前の手順"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 3v10L4 8z" fill="currentColor"/></svg><span>前</span></button>
       <button class="btn primary" id="bPlay" type="button" title="再生と一時停止（Space）"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="playIcon" d="M4 2.5v11L13.5 8z" fill="currentColor"/></svg><span id="playText">再生</span></button>
-      <button class="btn" id="bNext" type="button" title="次（→）" aria-label="次"><span class="t-hide">次</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z" fill="currentColor"/></svg></button>
+      <button class="btn" id="bNext" type="button" title="次（→）" aria-label="次の手順"><span>次</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3v10l7-5z" fill="currentColor"/></svg></button>
       <button class="btn phone-only" id="bJump" type="button">説明</button>
+      <button class="btn phone-only" id="bList" type="button">一覧</button>
     </div>
     <div class="group">
       <label class="field"><span class="lab">速さ</span>
@@ -454,9 +468,9 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
       </label>
     </div>
     <div class="group">
-      <button class="btn" id="bCopy" type="button" title="この手のリンクをコピー" aria-label="この手のリンクをコピー"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 01-3.5-3.5L5.5 8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><span class="t-long">この手の</span>リンク<span class="t-long">をコピー</span></span></button>
-      <button class="btn" id="bDecs" type="button" aria-label="決まりの一覧"><span>決まり<span class="t-long">の一覧</span></span></button>
-      <button class="btn" id="bTodos" type="button" aria-label="未着手の手の一覧"><span>未着手<span class="t-long">の手の一覧</span></span></button>
+      <button class="btn" id="bCopy" type="button" title="この手順のリンクをコピー" aria-label="この手順のリンクをコピー"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3M7 4.5l1.3-1.3a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 01-3.5-3.5L5.5 8" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg><span><span class="t-long">この手順の</span>リンク<span class="t-long">をコピー</span></span></button>
+      <button class="btn" id="bDecs" type="button" aria-label="決まったこと・検討中の案"><span>決まったこと<span class="t-long">・案</span></span></button>
+      <button class="btn" id="bTodos" type="button" aria-label="未着手の手順"><span>未着手<span class="t-long">の手順</span></span></button>
     </div>
     <!-- 作者の表示。残してもらえるとうれしいが、消しても構わない。 -->
     <a class="credit" id="credit" href="https://github.com/kozyszoo/komaokuri-spec" target="_blank" rel="noopener">コマ送り仕様書 by kozzy</a>
@@ -477,18 +491,18 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
     <ul class="scene-list" id="sceneList"></ul>
   </nav>
 
-  <!-- 左：場面と手の一覧（手は場面の中に入れ子で出す） -->
-  <section class="steps" id="steps" aria-label="場面と手の一覧">
-    <p class="cap">場面と手</p>
+  <!-- 左：場面と手順の一覧（手順は場面の中に入れ子で出す） -->
+  <section class="steps" id="steps" aria-label="場面と手順の一覧">
+    <p class="cap">場面と手順</p>
     <ul class="tree" id="tree"></ul>
   </section>
 
   <!-- 真ん中：図 -->
   <section class="diagram" aria-label="流れの図">
     <div class="dtools" id="dtools">
-      <span>強調:</span>
+      <span>担当:</span>
       <span class="group" id="roleBtns"></span>
-      <button class="btn" id="bBubble" type="button" title="今の手で何をするかを、図の中に吹き出しで出す">吹き出し</button>
+      <button class="btn" id="bBubble" type="button" title="今の手順で何をするかを、図の中に吹き出しで出す">吹き出し</button>
       <span class="legend" aria-hidden="true">
         <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#66727f" stroke-width="1.5"/></svg>依頼</span>
         <span><svg viewBox="0 0 26 8"><line x1="1" y1="4" x2="25" y2="4" stroke="#66727f" stroke-width="1.5" stroke-dasharray="5 3"/></svg>返事</span>
@@ -505,8 +519,8 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
     </div>
   </section>
 
-  <!-- 右：今の手の説明 -->
-  <aside class="detail" id="detail" aria-label="今の手の説明" aria-live="polite"></aside>
+  <!-- 右：今の手順の説明 -->
+  <aside class="detail" id="detail" aria-label="今の手順の説明" aria-live="polite"></aside>
 </div>
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
@@ -563,27 +577,27 @@ const SCENES = [
   { key: 'reserve', title: '空きを探して予約する',
     desc: '利用者が条件で空いている部屋を探し、予約を確保するまで。',
     steps: [
-      { id: 'search', from: 'user', to: 'app', kind: 'msg', label: '空いている部屋を探す',
+      { id: 'search', from: 'user', to: 'app', kind: 'msg', label: '空いている部屋を探す', act: 'で空きを探す',
         does: '利用者が日時・人数・モニターの有無を入れて検索する。',
         screen: '「日時と人数を入れてください」と検索ボタン',
         record: 'なし（入力中なので保存しない）',
         decisions: ['D1'], status: 'done' },
-      { id: 'query', from: 'app', to: 'server', kind: 'msg', label: '条件で空きを問い合わせる',
+      { id: 'query', from: 'app', to: 'server', kind: 'msg', label: '条件で空きを問い合わせる', act: 'に空きを問い合わせる',
         does: 'アプリが条件をサーバーへ送る。時間は30分単位にそろえる。',
         screen: '「探しています…」',
         record: '問い合わせの記録（時刻・条件）',
         decisions: ['D1'], status: 'done' },
-      { id: 'free-list', from: 'server', to: 'app', kind: 'reply', label: '空いている部屋を返す',
+      { id: 'free-list', from: 'server', to: 'app', kind: 'reply', label: '空いている部屋を返す', act: 'に結果を返す',
         does: '条件に合う部屋と、空いている時間帯を返す。',
         screen: '「3件の空きがあります」と、部屋名・定員・設備の一覧',
         record: 'なし',
         status: 'done' },
-      { id: 'pick', from: 'user', to: 'app', kind: 'msg', label: '部屋を選んで予約する',
+      { id: 'pick', from: 'user', to: 'app', kind: 'msg', label: '部屋を選んで予約する', act: 'で予約する',
         does: '一覧から部屋を選び、確認の画面で「予約する」を押す。',
         screen: '「第2会議室 10:00〜11:00 を予約しますか？」',
         record: 'なし',
         status: 'done' },
-      { id: 'book', from: 'app', to: 'server', kind: 'msg', label: '予約を申し込む',
+      { id: 'book', from: 'app', to: 'server', kind: 'msg', label: '予約を申し込む', act: 'に予約を申し込む',
         does: '部屋・時間・予約する人をサーバーへ送る。',
         screen: '「予約しています…」',
         record: 'なし（確保の前なので、まだ記録しない）',
@@ -593,12 +607,12 @@ const SCENES = [
         screen: 'なし（サーバーの中の処理）',
         record: '予約（部屋・時間・予約した人・確保した時刻）',
         decisions: ['D2'], status: 'done' },
-      { id: 'cal-add', from: 'server', to: 'cal', kind: 'msg', label: 'カレンダーに予定を入れる',
+      { id: 'cal-add', from: 'server', to: 'cal', kind: 'msg', label: 'カレンダーに予定を入れる', act: 'に予定を入れる',
         does: '予約した人のカレンダーに予定を入れる。参加者への招待はまだ送れない。',
         screen: 'カレンダーに「第2会議室」の予定が出る',
         record: 'カレンダーの予定',
         status: 'partial' },
-      { id: 'booked', from: 'server', to: 'app', kind: 'reply', label: '予約できたと返す',
+      { id: 'booked', from: 'server', to: 'app', kind: 'reply', label: '予約できたと返す', act: 'に結果を返す',
         does: '予約の番号と内容をアプリへ返す。',
         screen: '「予約しました」と予約の番号',
         record: 'なし',
@@ -613,27 +627,27 @@ const SCENES = [
   { key: 'full', title: '空きが無いとき',
     desc: '申し込んだ時間がほかの予約と重なっていたときの流れ。キャンセル待ちはまだ案。',
     steps: [
-      { id: 'book', from: 'app', to: 'server', kind: 'msg', label: '予約を申し込む',
+      { id: 'book', from: 'app', to: 'server', kind: 'msg', label: '予約を申し込む', act: 'に予約を申し込む',
         does: '利用者が選んだ部屋と時間をサーバーへ送る。',
         screen: '「予約しています…」',
         record: 'なし',
         status: 'done' },
-      { id: 'overlap', from: 'server', to: 'app', kind: 'reply', label: '重なっているので断る',
+      { id: 'overlap', from: 'server', to: 'app', kind: 'reply', label: '重なっているので断る', act: 'に予約できないと返す',
         does: 'ほかの人が先に予約したので、予約できないと返す。',
         screen: '「この時間はほかの予約が入りました」',
         record: '断った記録（部屋・時間・理由）',
         decisions: ['D2'], status: 'done' },
-      { id: 'suggest', from: 'app', to: 'user', kind: 'reply', label: '近い時間・別の部屋を案内する',
+      { id: 'suggest', from: 'app', to: 'user', kind: 'reply', label: '近い時間・別の部屋を案内する', act: 'に別の候補を出す',
         does: '前後の空いている時間を出す。別の部屋の案内は仮の並べ方で出している。',
         screen: '「近い空き：11:00〜12:00」「別の部屋：第5会議室」',
         record: 'なし',
         status: 'partial' },
-      { id: 'wait-join', from: 'user', to: 'app', kind: 'msg', label: 'キャンセル待ちに入る',
+      { id: 'wait-join', from: 'user', to: 'app', kind: 'msg', label: 'キャンセル待ちに入る', act: 'でキャンセル待ちに入る',
         does: '空かなかった時間のキャンセル待ちに入る。',
         screen: '「キャンセル待ちに入りますか？」',
         record: 'なし',
         decisions: ['P2'], status: 'todo' },
-      { id: 'wait-add', from: 'app', to: 'server', kind: 'msg', label: 'キャンセル待ちを登録する',
+      { id: 'wait-add', from: 'app', to: 'server', kind: 'msg', label: 'キャンセル待ちを登録する', act: 'にキャンセル待ちを登録する',
         does: 'サーバーにキャンセル待ちを登録する。空いたら知らせる。',
         screen: '「キャンセル待ちに入りました（2番目）」',
         record: 'キャンセル待ち（部屋・時間・人・登録した時刻）',
@@ -647,22 +661,22 @@ const SCENES = [
   { key: 'entry', title: '当日、予約した人が入室する',
     desc: '当日、予約した人が扉の端末で入室し、部屋が使用中になるまで。',
     steps: [
-      { id: 'badge', from: 'user', to: 'door', kind: 'msg', label: '扉の端末に社員証をかざす',
+      { id: 'badge', from: 'user', to: 'door', kind: 'msg', label: '扉の端末に社員証をかざす', act: 'に社員証をかざす',
         does: '予約した人が、予約した時間に部屋の前で社員証をかざす。',
         screen: '端末に「確認しています」',
         record: 'なし',
         decisions: ['D4'], status: 'done' },
-      { id: 'check-in', from: 'door', to: 'server', kind: 'msg', label: '入室を知らせる',
+      { id: 'check-in', from: 'door', to: 'server', kind: 'msg', label: '入室を知らせる', act: 'に入室を知らせる',
         does: '端末が、誰がどの部屋に入ろうとしたかをサーバーへ送る。',
         screen: 'なし',
         record: '入室の記録（人・部屋・時刻）',
         decisions: ['D4'], status: 'done' },
-      { id: 'unlock', from: 'server', to: 'door', kind: 'reply', label: '扉を開ける',
+      { id: 'unlock', from: 'server', to: 'door', kind: 'reply', label: '扉を開ける', act: 'に開ける合図を返す',
         does: '予約した人だと確かめられたので、扉を開ける。',
         screen: '端末に「どうぞ」',
         record: 'なし',
         status: 'done' },
-      { id: 'in-use', from: 'server', to: 'cal', kind: 'msg', label: '使用中にする',
+      { id: 'in-use', from: 'server', to: 'cal', kind: 'msg', label: '使用中にする', act: 'に使用中と書き込む',
         does: 'カレンダーの予定を「使用中」に変える。今は色だけ変えている。',
         screen: 'カレンダーの予定に「使用中」',
         record: '予約の状態（使用中）',
@@ -677,7 +691,7 @@ const SCENES = [
         screen: 'なし（サーバーの中の処理）',
         record: 'なし',
         decisions: ['P1'], status: 'todo' },
-      { id: 'cancel', from: 'server', to: 'cal', kind: 'msg', label: '予約を取り消して部屋を空ける',
+      { id: 'cancel', from: 'server', to: 'cal', kind: 'msg', label: '予約を取り消して部屋を空ける', act: 'の予定を取り消す',
         does: '予約を取り消してカレンダーの予定を消し、ほかの人が予約できるようにする。',
         screen: 'カレンダーから予定が消える',
         record: '予約の状態（取り消し・理由は来なかった）',
@@ -695,7 +709,7 @@ const SCENES = [
   { key: 'block', title: '総務が会議室の利用を停止する',
     desc: '点検や工事のために総務が部屋を使えなくする流れ。代わりの部屋の案内は決まっていない。',
     steps: [
-      { id: 'stop-room', from: 'staff', to: 'server', kind: 'msg', label: '点検のため会議室の利用を停止する',
+      { id: 'stop-room', from: 'staff', to: 'server', kind: 'msg', label: '点検のため会議室の利用を停止する', act: 'に利用の停止を頼む',
         does: '総務が、部屋と利用停止期間を選んで利用を停止する。',
         screen: '総務の画面に「第2会議室を 12/24 9:00〜18:00 利用停止にします」',
         record: '利用停止の記録（部屋・期間・理由・停止した人）',
@@ -713,7 +727,7 @@ const SCENES = [
       { id: 'alt-room', from: 'user', to: 'server', kind: 'note',
         label: '未定：代わりの部屋の案内（自動で移すか、本人に選んでもらうか）',
         decisions: ['P3'] },
-      { id: 'stopped', from: 'server', to: 'staff', kind: 'reply', label: '利用停止と影響した予約の数を返す',
+      { id: 'stopped', from: 'server', to: 'staff', kind: 'reply', label: '利用停止と影響した予約の数を返す', act: 'に結果を返す',
         does: '利用停止にした部屋と、知らせた予約の数を総務へ返す。',
         screen: '「利用停止にしました。3件の予約に知らせました」',
         record: 'なし',
@@ -734,14 +748,14 @@ const SCENES = [
 
   const REPO_URL = 'https://github.com/kozyszoo/komaokuri-spec';
   const CREDIT_TEXT = 'コマ送り仕様書 by kozzy';
-  const ID_RE = /^[a-z0-9-]+$/;          // 手の id と場面の key に使える文字
+  const ID_RE = /^[a-z0-9-]+$/;          // 手順の id と場面の key に使える文字
   const REF_RE = /^[A-Za-z0-9_-]+$/;     // 登場する人と決まりの id に使える文字
   const KINDS = ['msg', 'reply', 'notify', 'self', 'note'];
   const KIND_LABEL = { msg: '依頼', reply: '返事', notify: '', self: '自分の中の処理', note: '補足' };
   const ROLE_COLORS = ['#2458d6', '#c2410c', '#7c3aed', '#0f766e', '#be185d', '#4d7c0f', '#475569'];
   const SPEED = { slow: 1.5, normal: 1, fast: 0.6 };
   const STATE_LABEL = { decided: '決定', proposal: '案' };
-  const LINK_LOST = 'このリンクの手は見つかりません（消されたか名前が変わった可能性があります）';
+  const LINK_LOST = 'このリンクの手順は見つかりません（消されたか名前が変わった可能性があります）';
 
   // 図の寸法（SVG の座標）
   const G = { gut: 40, padX: 12, colW: 134, boxW: 114, boxH: 46, headH: 64, top: 12, bottom: 22, maxScale: 1.3 };
@@ -818,6 +832,17 @@ const SCENES = [
   Object.keys(statusMap).forEach((k) => { if (!STATUS_KEYS.includes(k)) issues.push(`STATUS の「${k}」は使えません（done・partial・todo のどれか）`); });
   const notifyLabel = str(meta.notifyLabel) || '通知';
   KIND_LABEL.notify = notifyLabel;
+  // 「誰が・誰に・どうする」を1文にする。act を書いた手順はその言葉、無ければ矢印の種類で決める
+  const ACT = { msg: 'に依頼する', reply: 'に返事する', notify: `に${notifyLabel}を送る`, self: '行う' };
+  const actOf = (s) => s.act || ACT[s.kind];
+  // 見出しの帯（head）は、次の見出しまでの手順をまとめたもの
+  const noteWord = (s) => {
+    if (!s.head) return s.act || KIND_LABEL.note;
+    const l = s.scene.steps, n = l.findIndex((x, i) => i > s.idx && x.head), a = s.idx + 2, b = n < 0 ? l.length : n;
+    return b < a ? KIND_LABEL.note : a === b ? `手順${a}のまとめ` : `手順${a}〜${b}のまとめ`;
+  };
+  const sentenceOf = (s) => (s.kind === 'note' ? noteWord(s)
+    : `${nameOf(s.from, s.fromId)}が${s.kind === 'self' ? '' : nameOf(s.to, s.toId)}${actOf(s)}`);
 
   const actors = [];
   const actorById = new Map();
@@ -857,16 +882,16 @@ const SCENES = [
     const scene = { key, title: str(sc.title || key || `場面${si + 1}`), desc: str(sc.desc), steps: [], idx: scenes.length };
     const ids = new Set();
     (Array.isArray(sc.steps) ? sc.steps : []).forEach((s, i) => {
-      if (!s || typeof s !== 'object') { issues.push(`${where}の ${i + 1} 番目の手が手になっていません`); return; }
+      if (!s || typeof s !== 'object') { issues.push(`${where}の ${i + 1} 番目の手順が手順になっていません`); return; }
       const id = str(s.id);
-      const w = `${where}の手「${id || `${i + 1}番目`}」`;
-      if (!id) issues.push(`${where}の ${i + 1} 番目の手に id がありません`);
+      const w = `${where}の手順「${id || `${i + 1}番目`}」`;
+      if (!id) issues.push(`${where}の ${i + 1} 番目の手順に id がありません`);
       else if (!ID_RE.test(id)) issues.push(`${w}の id に使えない文字があります（半角の英小文字・数字・「-」だけ）`);
       if (id && ids.has(id)) issues.push(`${w}の id が場面の中で重なっています`);
       if (id) ids.add(id);
       let kind = s.kind == null ? 'msg' : str(s.kind);
       if (!KINDS.includes(kind)) { issues.push(`${w}の kind「${kind}」は使えません（${KINDS.join('・')}）`); kind = 'msg'; }
-      if (!str(s.label).trim()) issues.push(`${w}に label（手の名前）がありません`);
+      if (!str(s.label).trim()) issues.push(`${w}に label（手順の名前）がありません`);
       const from = actorById.get(str(s.from));
       if (!str(s.from)) issues.push(`${w}に from（送る側）がありません`);
       else if (!from) issues.push(`${w}の from「${str(s.from)}」が ACTORS にありません`);
@@ -892,12 +917,12 @@ const SCENES = [
       const step = {
         id, kind, label: str(s.label), does: str(s.does), screen: str(s.screen), record: str(s.record),
         from, to, fromId: str(s.from), toId: str(s.to), decs, status,
-        drawable: !!(from && to), scene, idx: scene.steps.length,
+        act: str(s.act), head: s.head === true, drawable: !!(from && to), scene, idx: scene.steps.length,
       };
       scene.steps.push(step);
       decs.forEach((x) => { if (x.dec) x.dec.users.push(step); });
     });
-    if (!scene.steps.length) issues.push(`${where}に手がありません`);
+    if (!scene.steps.length) issues.push(`${where}に手順がありません`);
     scenes.push(scene);
   });
   if (!actors.length && !unreadable.includes('ACTORS')) issues.push('ACTORS が空です');
@@ -915,9 +940,9 @@ const SCENES = [
   } catch (e) { /* 保存できない環境では覚えない */ }
   function savePrefs() { try { localStorage.setItem(store, JSON.stringify({ speed: st.speed, zoom: st.zoom, bubble: st.bubble, side: st.side })); } catch (e) { /* 何もしない */ } }
 
-  // ---------- 指摘（手ごとのメモ）。このブラウザの中にだけ保存し、外へは送らない ----------
+  // ---------- 質問・修正案（手順ごとのメモ）。このブラウザの中にだけ保存し、外へは送らない ----------
   const noteStore = 'komaokuri-notes:' + (str(meta.id) || 'default');
-  const notes = Object.create(null);   // 「場面のkey/手のid」→ 指摘の文
+  const notes = Object.create(null);   // 「場面のkey/手順のid」→ 書いた文
   let notesSaved = true;
   try {
     const o = JSON.parse(localStorage.getItem(noteStore) || '{}');
@@ -935,7 +960,7 @@ const SCENES = [
 
   const curScene = () => scenes[st.scene];
   const curStep = () => (curScene() ? curScene().steps[st.step] : null);
-  const nameOf = (a, fallback) => (a ? oneLine(a.name) : `（不明：${fallback || '未指定'}）`);
+  const nameOf = (a, fallback) => (a ? oneLine(str(a.name).replace(/([A-Za-z0-9])\s*\n\s*(?=[A-Za-z0-9])/g, '$1 ')) : `（不明：${fallback || '未指定'}）`);
 
   // ---------- 警告の帯 ----------
   const alerts = $('alerts');
@@ -958,7 +983,10 @@ const SCENES = [
     alerts.appendChild(box);
   }
 
-  // ---------- 題・場面・手の一覧 ----------
+  // 手順をする側に1回でも出てくる人とシステム。「担当」のボタンに並べる
+  const doers = actors.filter((a) => scenes.some((sc) => sc.steps.some((s) => s.kind !== 'note' && s.from === a)));
+
+  // ---------- 題・場面・手順の一覧 ----------
   function renderHead() {
     $('hTitle').textContent = str(meta.title);
     const badge = $('hBadge');
@@ -971,15 +999,16 @@ const SCENES = [
     $('legNotify').textContent = notifyLabel;
     document.title = (str(meta.title) ? str(meta.title) + ' | ' : '') + 'コマ送り仕様書';
     const rb = $('roleBtns');
-    const mk = (key, label) => h('button', { class: 'btn', type: 'button', 'data-role': key, 'aria-pressed': String(st.role === key), onclick: () => setRole(key) }, label);
-    rb.replaceChildren(mk('all', 'すべて'), ...roleKeys.map((k) => mk(k, str(own(roles, k)) || k)));
+    const mk = (key, label) => h('button', { class: 'btn', type: 'button', 'data-role': key, 'aria-pressed': String(st.role === key), onclick: () => setRole(key) },
+      key === 'all' ? null : h('span', { class: 'role-dot', style: { '--c': actorById.get(key).color } }), label);
+    rb.replaceChildren(mk('all', 'すべて'), ...doers.map((a) => mk(a.id, nameOf(a))));
   }
   function renderSceneList() {
     $('sceneList').replaceChildren(...scenes.map((sc, i) => h('li', null,
       h('button', { class: 'scene-btn', type: 'button', 'aria-current': String(i === st.scene), onclick: () => go(i, 0) },
-        sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手`)))));
+        sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手順`)))));
   }
-  // 場面の中に手を入れ子にした一覧。最初に1回だけ作り、開閉と印だけを後から変える
+  // 場面の中に手順を入れ子にした一覧。最初に1回だけ作り、開閉と印だけを後から変える
   const openScenes = new Set();
   function renderTree() {
     $('tree').replaceChildren(...scenes.map((sc, si) => {
@@ -991,14 +1020,15 @@ const SCENES = [
       return h('li', null,
         h('div', { class: 'tree-head' }, toggle,
           h('button', { class: 'scene-btn', type: 'button', onclick: () => { openScenes.add(si); go(si, 0); } },
-            sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手`))),
+            sc.title, h('span', { class: 'cnt' }, `${sc.steps.length}手順`))),
         h('div', { class: 'tree-body', id: 'tree-' + si },
           sc.desc ? h('p', { class: 'scene-desc' }, sc.desc) : null,
           h('ol', { class: 'step-list' }, ...sc.steps.map((s, i) => h('li', null,
-            h('button', { class: 'list-btn', type: 'button', 'data-idx': i, onclick: () => go(si, i) },
+            h('button', { class: 'list-btn' + (s.kind === 'note' ? ' note' : ''), type: 'button', 'data-idx': i, onclick: () => { go(si, i); backToDiagram(); } },
               h('span', { class: 'no' }, i + 1),
-              h('span', { class: 'dot' + (s.kind === 'note' ? ' note' : ''), style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
+              s.kind === 'note' ? null : h('span', { class: 'dot', style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
               h('span', { class: 'lbl' }, s.label || '（名前なし）'),
+              s.kind === 'note' ? null : h('span', { class: 'by phone-only' }, nameOf(s.from, s.fromId)),
               s.status === 'todo' ? h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手') : null))))));
     }));
     updateNoteMarks();
@@ -1008,7 +1038,7 @@ const SCENES = [
       const open = openScenes.has(si), t = li.querySelector('.tree-toggle');
       li.querySelector('.tree-body').hidden = !open;
       t.setAttribute('aria-expanded', String(open));
-      t.setAttribute('aria-label', `${scenes[si].title}の手を${open ? '閉じる' : '開く'}`);
+      t.setAttribute('aria-label', `${scenes[si].title}の手順を${open ? '閉じる' : '開く'}`);
       li.querySelector('.scene-btn').setAttribute('aria-current', String(si === st.scene));
     });
   }
@@ -1017,9 +1047,18 @@ const SCENES = [
     scenes.forEach((sc, si) => treeBtns(si).forEach((b, i) => {
       const has = !!notes[noteKey(sc.steps[i])];
       const m = b.querySelector('.mark-note');
-      if (has && !m) b.appendChild(h('span', { class: 'mark-note' }, '指摘'));
+      if (has && !m) b.appendChild(h('span', { class: 'mark-note' }, '質問・案'));
       else if (!has && m) m.remove();
     }));
+  }
+  // 長い場面を開いていても、ほかの場面の名前が一覧の上と下に残るようにする。場面が多くて場所を取りすぎるときはしない
+  function pinHeads() {
+    const box = $('steps'), heads = [...$('tree').querySelectorAll('.tree-head')], hs = heads.map((x) => x.offsetHeight);
+    const all = hs.reduce((a, b) => a + b, 0), on = !narrowMQ.matches && all > 0 && all < box.clientHeight * 0.45;
+    const sum = (a, b) => hs.slice(a, b).reduce((x, y) => x + y, 0);
+    $('tree').classList.toggle('pin', on);
+    heads.forEach((x, i) => { x.style.top = on ? sum(0, i) + 'px' : ''; x.style.bottom = on ? sum(i + 1) + 'px' : ''; });
+    return on ? { top: sum(0, st.scene + 1), bottom: sum(st.scene + 1) } : { top: 26, bottom: 0 };
   }
   function updateStepList() {
     syncTree();
@@ -1030,17 +1069,17 @@ const SCENES = [
       b.classList.toggle('dim', !roleMatch(sc.steps[i]));
       if (here && i === st.step) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
     }));
-    // 一覧の中だけを動かす（ページ全体は動かさない）。最初の手では場面の名前から見せる
-    const box = $('steps');
+    // 一覧の中だけを動かす（ページ全体は動かさない）。最初の手順では場面の名前から見せる
+    const box = $('steps'), pin = pinHeads();
     const cur = treeBtns(st.scene)[st.step];
     if (cur && openScenes.has(st.scene) && box.scrollHeight > box.clientHeight + 2) {
       const bt = cur.getBoundingClientRect(), ct = box.getBoundingClientRect();
-      const top = st.step === 0 ? $('tree').children[st.scene].getBoundingClientRect().top : bt.top;
-      if (top < ct.top + 30) box.scrollTop -= (ct.top + 30 - top);
-      else if (bt.bottom > ct.bottom - 8) box.scrollTop += Math.min(bt.bottom - ct.bottom + 8, top - ct.top - 8);
+      const top = st.step === 0 ? $('tree-' + st.scene).getBoundingClientRect().top : bt.top;
+      if (top < ct.top + pin.top + 4) box.scrollTop -= (ct.top + pin.top + 4 - top);
+      else if (bt.bottom > ct.bottom - pin.bottom - 8) box.scrollTop += Math.min(bt.bottom - ct.bottom + pin.bottom + 8, top - ct.top - pin.top - 8);
     }
   }
-  function roleMatch(s) { return st.role === 'all' || (s.from && s.from.role === st.role); }
+  function roleMatch(s) { return st.role === 'all' || (s.from && s.from.id === st.role); }
 
   // ---------- 図（SVG を自前で描く） ----------
   const xOf = (a) => G.gut + G.padX + G.colW * (a.idx + 0.5);
@@ -1059,6 +1098,7 @@ const SCENES = [
     setGeometry(actors.length);
     const W = G.gut + G.padX * 2 + G.colW * Math.max(actors.length, 1);
     st.W = W;
+    G.lf = labelFs();
     // 上端の箱
     const head = sv('svg', { viewBox: `0 0 ${W} ${G.headH}`, role: 'img', 'aria-label': '登場する人とシステム' });
     head.appendChild(sv('rect', { class: 'gutter', x: 0, y: 0, width: G.gut, height: G.headH }));
@@ -1085,7 +1125,8 @@ const SCENES = [
     steps.forEach((s) => { const rh = rowH(s.kind); st.rows.push({ y, h: rh }); y += rh; });
     const HB = y + G.bottom;
     st.HB = HB;
-    const body = sv('svg', { viewBox: `0 0 ${W} ${HB}`, role: 'img', 'aria-label': '流れの図。手を押すとその手へ移ります' });
+    const body = sv('svg', { viewBox: `0 0 ${W} ${HB}`, role: 'img', 'aria-label': '流れの図。手順を押すとその手順へ移ります' });
+    body.style.setProperty('--lf', G.lf + 'px');
     body.appendChild(sv('rect', { class: 'gutter', x: 0, y: 0, width: G.gut, height: HB }));
     actors.forEach((a) => body.appendChild(sv('line', { class: 'life', x1: xOf(a), x2: xOf(a), y1: 0, y2: HB })));
     steps.forEach((s, i) => body.appendChild(drawStep(s, i, st.rows[i], W)));
@@ -1096,6 +1137,12 @@ const SCENES = [
     $('bodyWrap').replaceChildren(body);
     applyZoom();
   }
+  // 図を縮めて出すときも、矢印の名前が画面で12.5px ほどになる大きさ
+  function labelFs() {
+    if (G.phone) return 12.5;
+    const k = st.zoom === 'actual' ? 1 : Math.min(($('pane').clientWidth - 2) / (st.W || 1), G.maxScale);
+    return Math.round(Math.min(Math.max(12.5 / Math.max(k, 0.1), 12), 16.5) * 2) / 2;
+  }
   function drawStep(s, i, row, W) {
     const g = sv('g', { class: `step k-${s.kind}`, 'data-idx': i });
     g.addEventListener('click', () => go(st.scene, i));
@@ -1105,30 +1152,30 @@ const SCENES = [
     const ay = row.y + Math.round(row.h * 0.66);
     g.appendChild(sv('text', { class: 'num', x: G.gut / 2, y: (s.kind === 'self' ? row.y + 30 : ay) + 4 }, i + 1));
     if (!s.drawable) {
-      g.appendChild(sv('text', { class: 'bad', x: G.gut + 12, y: ay }, `描けません（登場する人が見つかりません）：${fitText(s.label, 360, 12)}`));
+      g.appendChild(sv('text', { class: 'bad', x: G.gut + 12, y: ay }, `描けません（登場する人が見つかりません）：${fitText(s.label, 360, G.lf)}`));
       return g;
     }
     const x1 = xOf(s.from), x2 = xOf(s.to);
     if (s.kind === 'note') {
       const l = G.phone ? G.gut + 4 : Math.min(x1, x2) - G.boxW / 2 + 4, r = G.phone ? W - 4 : Math.max(x1, x2) + G.boxW / 2 - 4;
       g.appendChild(sv('rect', { class: 'note-box', x: l, y: row.y + 7, width: r - l, height: row.h - 14, rx: 5 }));
-      g.appendChild(sv('text', { class: 'note-txt', x: (l + r) / 2, y: row.y + row.h / 2 + 4, 'text-anchor': 'middle' }, fitText(s.label, r - l - 16, 12)));
+      g.appendChild(sv('text', { class: 'note-txt', x: (l + r) / 2, y: row.y + row.h / 2 + 4, 'text-anchor': 'middle' }, fitText(s.label, r - l - 16, G.lf)));
       return g;
     }
     let d, tip, lx, ly, anchor;
     if (s.kind === 'self' && G.phone) {   // 横に文字を置く幅が無いので、折り返しの上に置く
       const sg = x1 + 40 > W ? -1 : 1, y1 = row.y + 27, y2 = row.y + 49;
-      const maxW = W - G.gut - 12, tw = Math.min(textW(s.label, 12), maxW);
+      const maxW = W - G.gut - 12, tw = Math.min(textW(s.label, G.lf), maxW);
       const mid = Math.min(Math.max(x1, G.gut + 6 + tw / 2), W - 6 - tw / 2);
       g.appendChild(sv('path', { class: 'line track', d: `M ${x1} ${y1} H ${x1 + sg * 28} V ${y2} H ${x1 + sg * 8}` }));
       g.appendChild(sv('path', { class: 'head-tip', d: `M ${x1 + sg} ${y2} L ${x1 + sg * 10} ${y2 - 5} L ${x1 + sg * 10} ${y2 + 5} Z` }));
-      g.appendChild(sv('text', { class: 'lbl', x: mid, y: row.y + 18, 'text-anchor': 'middle' }, fitText(s.label, maxW, 12)));
+      g.appendChild(sv('text', { class: 'lbl', x: mid, y: row.y + 18, 'text-anchor': 'middle' }, fitText(s.label, maxW, G.lf)));
       return g;
     }
     if (s.kind === 'self') {
       const y1 = row.y + 18, y2 = row.y + 44;
       // 右に収まらず左のほうが広いとき（右端の登場人物など）は、折り返しとラベルを左側に描く
-      const tw = textW(s.label, 12);
+      const tw = textW(s.label, G.lf);
       const rightRoom = W - 6 - (x1 + 44), leftRoom = (x1 - 44) - (G.gut + 6);
       const left = tw > rightRoom && leftRoom > rightRoom;
       const sg = left ? -1 : 1;
@@ -1139,20 +1186,19 @@ const SCENES = [
       row.selfLeft = left; row.lblW = Math.min(tw, maxW);
       g.appendChild(sv('path', { class: 'line track', d }));
       g.appendChild(sv('path', { class: 'head-tip', d: tip }));
-      g.appendChild(sv('text', { class: 'lbl', x: lx, y: ly, 'text-anchor': anchor }, fitText(s.label, maxW, 12)));
+      g.appendChild(sv('text', { class: 'lbl', x: lx, y: ly, 'text-anchor': anchor }, fitText(s.label, maxW, G.lf)));
       return g;
     }
     const dir = x2 > x1 ? 1 : -1;
     d = `M ${x1} ${ay} H ${x2 - dir * 9}`;
-    tip = `M ${x2 - dir * 1} ${ay} L ${x2 - dir * 11} ${ay - 5} L ${x2 - dir * 11} ${ay + 5} Z`;
-    const span = Math.abs(x2 - x1);
-    const maxW = G.phone ? W - G.gut - 12 : Math.max(span - 14, 210);
+    tip = `M ${x2 - dir * 1} ${ay} L ${x2 - dir * 13} ${ay - 6.5} L ${x2 - dir * 13} ${ay + 6.5} Z`;
+    const maxW = W - G.gut - 12;
     let mid = (x1 + x2) / 2;
-    const tw = Math.min(textW(s.label, 12), maxW);
+    const tw = Math.min(textW(s.label, G.lf), maxW);
     mid = Math.min(Math.max(mid, G.gut + 6 + tw / 2), W - 6 - tw / 2);
     g.appendChild(sv('path', { class: 'line track', d }));
     g.appendChild(sv('path', { class: 'head-tip', d: tip }));
-    g.appendChild(sv('text', { class: 'lbl', x: mid, y: ay - 8, 'text-anchor': 'middle' }, fitText(s.label, maxW, 12)));
+    g.appendChild(sv('text', { class: 'lbl', x: mid, y: ay - 8, 'text-anchor': 'middle' }, fitText(s.label, maxW, G.lf)));
     return g;
   }
   function updateDiagram() {
@@ -1175,16 +1221,13 @@ const SCENES = [
     scrollToCurrent();
   }
 
-  // ---------- 吹き出し（今の手で何をするかを、矢印のそばに重ねて文章で出す） ----------
+  // ---------- 吹き出し（今の手順で何をするかを、矢印のそばに重ねて文章で出す） ----------
   const BUB = { w: 460, gap: 9 };   // 画面の px。図を縮めても吹き出しの文字は縮めない
-  const bubbleText = (s) => s.does || s.label || '（名前なし）';   // does が無い手は手の名前で代える
+  const bubbleText = (s) => s.does || s.label || '（名前なし）';   // does が無い手順は手順の名前で代える
   function fillBubble(s) {
-    const who = s.kind === 'self' ? `${nameOf(s.from, s.fromId)}（自分の中）`
-      : s.kind === 'note' ? KIND_LABEL.note
-        : `${nameOf(s.from, s.fromId)} → ${nameOf(s.to, s.toId)}`;
     const box = $('bubble');
     box.className = 'bubble ' + s.kind;
-    box.replaceChildren(h('span', { class: 'b-who' }, `${s.idx + 1}. ${who}`), bubbleText(s));
+    box.replaceChildren(h('span', { class: 'b-who' }, `${s.idx + 1}. ${sentenceOf(s)}`), bubbleText(s));
     return box;
   }
   // 図を縦に scrollTop まで動かしたときの置き場所を決める。矢印の下に入ればそこへ、入らなければ上へ重ねる。
@@ -1240,16 +1283,16 @@ const SCENES = [
     const len = track.getTotalLength();
     const place = (t) => { const p = track.getPointAtLength(len * t); dotEl.setAttribute('cx', p.x); dotEl.setAttribute('cy', p.y); };
     dotEl.style.display = '';
-    if (reduceMotion.matches) { place(1); return; }   // 動きを減らす設定では点を動かさない
+    if (reduceMotion.matches) { dotEl.style.display = 'none'; return; }   // 動きを減らす設定では点を動かさない
     const dur = 1000 * SPEED[st.speed], pause = 600;
-    const loop = st.playing;   // 再生中は繰り返す。止まっているときは1回だけ動かして受ける側で止める
+    const loop = st.playing;   // 再生中は繰り返す。止まっているときは1回だけ動かし、着いたら消して矢じりを見せる
     let t0 = 0;
     const tick = (now) => {
       if (!t0) t0 = now;
       const e = loop ? (now - t0) % (dur + pause) : now - t0;
       const t = Math.min(e / dur, 1);
       place(t < 1 ? t * t * (3 - 2 * t) : 1);
-      if (loop || t < 1) rafId = requestAnimationFrame(tick);
+      if (loop || t < 1) rafId = requestAnimationFrame(tick); else dotEl.style.display = 'none';
     };
     rafId = requestAnimationFrame(tick);
   }
@@ -1305,7 +1348,7 @@ const SCENES = [
     pane.scrollTo({ top: nt, left: nl, behavior: (instant || reduceMotion.matches) ? 'auto' : 'smooth' });
   }
 
-  // ---------- 右：今の手の説明 ----------
+  // ---------- 右：今の手順の説明 ----------
   function field(label, value, wide) {
     const v = str(value);
     return v ? h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', null, v)) : null;   // 書かれていない項目は見出しごと出さない
@@ -1316,19 +1359,17 @@ const SCENES = [
   }
   function routeOf(s) {
     const who = (a, fb) => h('span', { class: 'who', style: { '--c': a ? a.color : '#9aa5b1' } }, nameOf(a, fb));
-    const chip = h('span', { class: 'kind-chip ' + s.kind }, KIND_LABEL[s.kind]);
-    if (s.kind === 'self') return [who(s.from, s.fromId), h('span', null, '（自分の中）'), chip];
-    if (s.kind === 'note') return [chip, who(s.from, s.fromId), h('span', null, '〜'), who(s.to, s.toId)];
-    return [who(s.from, s.fromId), h('span', { 'aria-label': 'から' }, '→'), who(s.to, s.toId), chip];
+    if (s.kind === 'note') return h('span', { class: 'kind-chip note' }, noteWord(s));
+    return [who(s.from, s.fromId), h('span', null, 'が'), s.kind === 'self' ? null : who(s.to, s.toId), h('span', null, actOf(s))];
   }
   function renderDetail() {
     const box = $('detail');
     const sc = curScene(), s = curStep();
-    if (!sc || !s) { box.replaceChildren(h('p', { class: 'empty-msg' }, '表示できる手がありません。データを確かめてください。')); return; }
+    if (!sc || !s) { box.replaceChildren(h('p', { class: 'empty-msg' }, '表示できる手順がありません。データを確かめてください。')); return; }
     const decs = s.decs.length
       ? h('div', { class: 'dec-list' }, s.decs.map((x) => x.dec
         ? h('button', { class: 'dec-btn', type: 'button', onclick: () => openDecision(x.dec.id) },
-          h('span', { class: 'dec-id' }, x.dec.id), h('span', { class: 't' }, x.dec.title), stateChip(x.dec.state))
+          h('span', { class: 't' }, x.dec.title), stateChip(x.dec.state))
         : h('span', { class: 'empty-msg' }, `「${x.id}」（決まりの一覧にありません）`)))
       : null;
     box.replaceChildren(
@@ -1342,11 +1383,11 @@ const SCENES = [
         decs ? h('div', null, h('dt', null, FIELD.decisions), h('dd', null, decs)) : null,
         s.status ? h('div', null, h('dt', null, FIELD.status), h('dd', null, statusChip(s.status))) : null),
       h('div', { class: 'd-nav' },
-        h('button', { class: 'btn', type: 'button', disabled: st.step === 0, onclick: () => step(-1) }, '← 前の手'),
-        h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手 →')),
+        h('button', { class: 'btn', type: 'button', disabled: st.step === 0, onclick: () => step(-1) }, '← 前の手順'),
+        h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手順 →')),
       noteBox(s));
   }
-  // 狭い画面では説明の欄が図の上か下に来る。手ごとに高さが変わると図が動くので、場面の中の最大の高さで固定する
+  // 狭い画面では説明の欄が図の上か下に来る。手順ごとに高さが変わると図が動くので、場面の中の最大の高さで固定する
   function reserveDetail() {
     const box = $('detail'), sc = curScene(), keep = st.step;
     if (box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return;   // 書いている途中の欄は作り直さない
@@ -1358,20 +1399,20 @@ const SCENES = [
     renderDetail();
     box.style.minHeight = max + 'px';
   }
-  const NOTE_HINT = 'このブラウザの中にだけ保存されます。外へは送られません。';
+  const NOTE_HINT = 'このブラウザの中に自動で保存されます。人に渡すときは、下のボタンでコピーします。';
   function noteBox(s) {
     const k = noteKey(s);
     const ta = h('textarea', { id: 'noteText', rows: 3, 'aria-describedby': 'noteHint',
-      placeholder: 'この手への指摘や質問（例：通知の文面がまだ決まっていない）' });
+      placeholder: '例：通知の文面がまだ決まっていない' });
     ta.value = notes[k] || '';
     const hint = h('p', { class: 'hint', id: 'noteHint' }, NOTE_HINT);
     const send = h('button', { class: 'btn send', type: 'button', id: 'bSendNotes', onclick: openNotes });
     const setSend = () => {
       const n = noteCount();
-      send.textContent = n ? `指摘をまとめて Claude Code へ（${n}件）` : '指摘をまとめて Claude Code へ';
+      send.textContent = `質問・修正案をまとめてコピー（${n}件）`;
       send.disabled = !n;
     };
-    ta.addEventListener('focus', () => { if (st.playing) stopPlay(); });   // 書いている間に手が変わらないようにする
+    ta.addEventListener('focus', () => { if (st.playing) stopPlay(); });   // 書いている間に手順が変わらないようにする
     ta.addEventListener('input', () => {
       const had = !!notes[k];
       if (ta.value.trim()) notes[k] = ta.value; else delete notes[k];
@@ -1381,13 +1422,13 @@ const SCENES = [
       if (had !== !!notes[k]) updateNoteMarks();
     });
     setSend();
-    return h('div', { class: 'd-notes' }, h('label', { for: 'noteText' }, 'この手への指摘'), ta, hint, send);
+    return h('div', { class: 'd-notes' }, h('label', { for: 'noteText' }, 'この部分への質問・修正案'), ta, hint, send);
   }
 
   // ---------- ダイアログ（決まり・一覧） ----------
   const dlg = $('dlg');
   function openDialog(title, ...kids) {
-    stopPlay();   // 読んでいる間に手が変わらないようにする
+    stopPlay();   // 読んでいる間に手順が変わらないようにする
     $('dlgTitle').textContent = title;
     $('dlgBody').replaceChildren(...kids.flat(Infinity).filter(Boolean));
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
@@ -1397,39 +1438,53 @@ const SCENES = [
   $('dlgClose').addEventListener('click', closeDialog);
   dlg.addEventListener('click', (e) => { if (e.target === dlg) closeDialog(); });
   function jumpBtn(s) {
-    return h('li', null, h('button', { class: 'jump', type: 'button', onclick: () => { closeDialog(); go(s.scene.idx, s.idx); } },
-      h('span', { class: 'where' }, `${s.scene.title} ${s.idx + 1}`), s.label || '（名前なし）',
-      s.status === 'todo' ? [' ', h('span', { class: 'mark-todo' }, str(statusMap.todo) || '未着手')] : null));
+    return h('li', null, h('button', { class: 'jump', type: 'button', onclick: () => { closeDialog(); go(s.scene.idx, s.idx); backToDiagram(); } },
+      h('span', { class: 'no' }, s.idx + 1), h('span', { class: 't' }, s.label || '（名前なし）'),
+      s.kind === 'note' ? null : h('span', { class: 'by' }, nameOf(s.from, s.fromId))));
+  }
+  // 場面ごとに見出しを付けて並べる
+  function groupedList(list) {
+    return scenes.map((sc) => ({ sc, l: list.filter((s) => s.scene === sc) })).filter((g) => g.l.length)
+      .map((g) => [h('h4', null, g.sc.title), h('ul', null, g.l.map(jumpBtn))]);
   }
   function usersList(dec) {
-    return dec.users.length ? h('ul', null, dec.users.map(jumpBtn)) : h('p', { class: 'empty-msg' }, 'この決まりを使っている手はありません。');
+    return dec.users.length ? groupedList(dec.users) : h('p', { class: 'empty-msg' }, '関連する手順はありません。');
   }
   function openDecision(id) {
     const dec = decisionById.get(id);
     if (!dec) return;
-    openDialog(`決まり ${dec.id}`,
+    openDialog(dec.state === 'proposal' ? '検討中の案' : '決まったこと',
       h('div', { class: 'row' }, h('strong', { id: 'decTitle' }, dec.title), ' ', stateChip(dec.state)),
       h('p', { class: 'note' + (dec.note ? '' : ' empty-msg') }, dec.note || 'メモはありません。'),
-      h('h3', null, `この決まりを使っている手（${dec.users.length}）`),
+      h('h3', null, `関連する手順（${dec.users.length}件）`),
       h('div', { id: 'decUsers' }, usersList(dec)));
   }
   function openDecisionList() {
-    openDialog(`決まりの一覧（${decisions.length}件）`,
+    openDialog(`決まったこと・検討中の案（${decisions.length}件）`,
       decisions.length ? decisions.map((d) => h('div', { class: 'dec-card' },
-        h('div', { class: 'row' }, h('span', { class: 'dec-id' }, d.id), h('strong', null, d.title), stateChip(d.state)),
+        h('div', { class: 'row' }, h('strong', null, d.title), stateChip(d.state)),
         d.note ? h('p', { class: 'note' }, d.note) : null,
-        h('h3', null, `使っている手（${d.users.length}）`),
-        usersList(d))) : h('p', { class: 'empty-msg' }, '決まりはまだありません。'));
+        h('h3', null, `関連する手順（${d.users.length}件）`),
+        usersList(d))) : h('p', { class: 'empty-msg' }, '決まったことも検討中の案も、まだありません。'));
   }
+  // 終わっていない手順の一覧。担当で絞れる（図の「担当」で選んだものから始める）
   function openTodoList() {
-    const groups = scenes.map((sc) => ({ sc, list: sc.steps.filter((s) => s.status === 'todo') })).filter((g) => g.list.length);
-    const total = groups.reduce((n, g) => n + g.list.length, 0);
-    openDialog(`${str(statusMap.todo) || '未着手'}の手の一覧（${total}件）`,
-      total ? groups.map((g) => [h('h3', null, g.sc.title), h('ul', null, g.list.map(jumpBtn))])
-        : h('p', { class: 'empty-msg' }, `${str(statusMap.todo) || '未着手'}の手はありません。`));
+    const word = str(statusMap.todo) || '未着手';
+    const all = scenes.flatMap((sc) => sc.steps.filter((s) => s.status === 'todo'));
+    const has = doers.filter((a) => all.some((s) => s.from === a)).map((a) => a.id);
+    const box = h('div', { id: 'todoList' }), pick = h('div', { class: 'group', role: 'group', 'aria-label': '担当で絞る' });
+    const show = (key) => {
+      const list = key === 'all' ? all : all.filter((s) => s.from && s.from.id === key);
+      $('dlgTitle').textContent = `${word}の手順（${list.length}件）`;
+      pick.replaceChildren(...['all', ...has].map((k) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(k === key), onclick: () => show(k) },
+        k === 'all' ? 'すべて' : nameOf(actorById.get(k)))));
+      box.replaceChildren(...groupedList(list).flat());
+    };
+    openDialog(`${word}の手順（${all.length}件）`, all.length ? [has.length > 1 ? pick : null, box] : h('p', { class: 'empty-msg' }, `${word}の手順はありません。`));
+    if (all.length) show(has.includes(st.role) ? st.role : 'all');
   }
 
-  // 指摘をまとめて、Claude Code に貼れる文にする
+  // 質問・修正案をまとめて、Claude Code に貼れる文にする
   function notesText() {
     const items = [];
     scenes.forEach((sc) => sc.steps.forEach((s) => { const v = notes[noteKey(s)]; if (v) items.push({ s, v }); }));
@@ -1440,21 +1495,21 @@ const SCENES = [
     const n = items.length + lost.length;
     const quote = (v) => v.trim().split(/\r?\n/).map((l) => '> ' + l);
     const L = [
-      `コマ送り仕様書「${oneLine(meta.title) || '（題なし）'}」への指摘です（${n}件）。`,
+      `コマ送り仕様書「${oneLine(meta.title) || '（題なし）'}」への質問・修正案です（${n}件）。`,
       `ファイル: ${file || '（名前なし）'}（META.id: ${str(meta.id) || 'なし'}）`,
       '',
       'お願い',
-      '- 指摘ごとに、どの手のデータ（SCENES・DECISIONS など）をどう直すかの案を、先に一覧で見せてください',
-      '- 仕様として決める必要がある指摘は、勝手に決めずに質問として返してください',
+      '- 1件ごとに、どの手順のデータ（SCENES・DECISIONS など）をどう直すかの案を、先に一覧で見せてください',
+      '- 仕様として決める必要があるものは、勝手に決めずに質問として返してください',
       '- 「ここから書き換える」〜「ここまで書き換える」の外（仕組みのコード）は変えないでください',
     ];
     items.forEach(({ s, v }, i) => {
-      L.push('', `## ${i + 1}. 場面「${oneLine(s.scene.title)}」（${s.scene.key}）の${s.idx + 1}手目「${oneLine(s.label) || '（名前なし）'}」（id: ${s.id}）`,
+      L.push('', `## ${i + 1}. 場面「${oneLine(s.scene.title)}」（${s.scene.key}）の${s.idx + 1}番目の手順「${oneLine(s.label) || '（名前なし）'}」（id: ${s.id}）`,
         `リンク: ${hashOf(s)}`, ...quote(v));
     });
     lost.forEach((k, j) => {
-      L.push('', `## ${items.length + j + 1}. 見つからない手（${k}）`,
-        '（データを直したあとで、この手が消えたか id が変わった可能性があります）', ...quote(notes[k]));
+      L.push('', `## ${items.length + j + 1}. 見つからない手順（${k}）`,
+        '（データを直したあとで、この手順が消えたか id が変わった可能性があります）', ...quote(notes[k]));
     });
     return { text: L.join('\n'), n, items };
   }
@@ -1462,30 +1517,31 @@ const SCENES = [
     const r = notesText();
     const out = h('textarea', { class: 'notes-out', readonly: true, 'aria-label': 'Claude Code に貼る文' });
     out.value = r.text;
+    const more = h('details', null, h('summary', null, 'コピーされる文を見る（Claude Code に貼って直しを頼める形）'), out);
     const msg = h('p', { class: 'hint', role: 'status' });
     const copyBtn = h('button', { class: 'btn primary', type: 'button' }, '文をコピー');
     copyBtn.addEventListener('click', async () => {
       try {
         if (!navigator.clipboard || !window.isSecureContext) throw new Error('clipboard なし');
         await navigator.clipboard.writeText(r.text);
-        msg.textContent = 'コピーしました。Claude Code に貼り付けて送ってください。';
+        msg.textContent = 'コピーしました。この図を直す人に送ってください。';
       } catch (e) {
-        out.focus(); out.select();
+        more.open = true; out.focus(); out.select();
         msg.textContent = '自動でコピーできませんでした。選んだ状態の文をコピーしてください。';
       }
     });
     let armed = false;
-    const clearBtn = h('button', { class: 'btn', type: 'button' }, '指摘をすべて消す');
+    const clearBtn = h('button', { class: 'btn end', type: 'button' }, '質問・修正案をすべて消す');
     clearBtn.addEventListener('click', () => {
       if (!armed) { armed = true; clearBtn.textContent = 'もう一度押すと消えます'; return; }
       Object.keys(notes).forEach((k) => { delete notes[k]; });
       saveNotes(); closeDialog(); renderDetail(); updateNoteMarks();
-      toast('指摘をすべて消しました');
+      toast('質問・修正案をすべて消しました');
     });
-    openDialog(`指摘をまとめて Claude Code へ（${r.n}件）`,
-      h('p', null, '下の文をコピーして、Claude Code に貼り付けて送ってください。この HTML のあるフォルダで Claude Code を開いておくと、そのまま直してもらえます。'),
-      r.items.length ? h('ul', null, r.items.map((x) => jumpBtn(x.s))) : null,
-      out,
+    openDialog(`書いた質問・修正案（${r.n}件）`,
+      h('p', null, '「文をコピー」を押すと、全部が1つの文になってコピーされます。この図を直す人に送ってください。'),
+      r.items.map((x) => [h('ul', null, jumpBtn(x.s)), h('p', { class: 'note-item' }, x.v.trim())]),
+      more,
       h('div', { class: 'dlg-actions' }, copyBtn, clearBtn),
       msg);
   }
@@ -1530,7 +1586,7 @@ const SCENES = [
     $('bPlay').setAttribute('aria-label', st.playing ? '一時停止' : '再生');
     $('bPlay').setAttribute('data-state', st.playing ? 'playing' : 'paused');
   }
-  // 説明の長さに応じて1手の待ち時間を決める
+  // 説明の長さに応じて1手順の待ち時間を決める
   function waitFor(s) {
     const chars = (s.label + s.does + s.screen + s.record).length;
     let ms = Math.min(Math.max(1400 + chars * 45, 2000), 9000);
@@ -1542,7 +1598,7 @@ const SCENES = [
     clearTimeout(st.timer);
     if (!st.playing) return;
     const n = curScene().steps.length;
-    if (st.step >= n - 1) { endPlay(); return; }      // 最後の手で止まる
+    if (st.step >= n - 1) { endPlay(); return; }      // 最後の手順で止まる
     st.timer = setTimeout(() => {
       if (!st.playing) return;
       go(st.scene, st.step + 1, { fromTimer: true });
@@ -1554,13 +1610,16 @@ const SCENES = [
     if (st.step >= curScene().steps.length - 1) go(st.scene, 0);   // 最後なら最初から
     st.playing = true; updateButtons(); startDot(); schedule();
   }
-  // 一時停止：手を進めるタイマーと点の動き（requestAnimationFrame）の両方を止める
+  // 一時停止：手順を進めるタイマーと点の動き（requestAnimationFrame）の両方を止める
   function stopPlay() { st.playing = false; clearTimeout(st.timer); cancelAnimationFrame(rafId); updateButtons(); }
-  // 最後の手に着いたとき：手を進めるのはやめるが、点は受ける側まで1回動かしてから止める
+  // 最後の手順に着いたとき：手順を進めるのはやめるが、点は受ける側まで1回動かしてから止める
   function endPlay() { st.playing = false; clearTimeout(st.timer); updateButtons(); startDot(); }
   function togglePlay() { if (st.playing) stopPlay(); else startPlay(); }
 
-  // ---------- 役割で強調 ----------
+  // スマホで一覧から選んだとき、選んだ手順が見えるよう図へ戻す
+  function backToDiagram() { if (narrowMQ.matches) window.scrollTo({ top: 0, behavior: 'auto' }); }
+
+  // ---------- 担当で強調 ----------
   function setRole(key) {
     st.role = key;
     $('roleBtns').querySelectorAll('.btn').forEach((b) => b.setAttribute('aria-pressed', String(b.getAttribute('data-role') === key)));
@@ -1602,7 +1661,7 @@ const SCENES = [
   function showLinkBox(url, note) {
     const old = document.querySelector('.linkbox');
     if (old) old.remove();
-    const input = h('input', { type: 'text', readonly: true, value: url, 'aria-label': 'この手のリンク' });
+    const input = h('input', { type: 'text', readonly: true, value: url, 'aria-label': 'この手順のリンク' });
     const box = h('div', { class: 'linkbox', role: 'dialog', 'aria-label': 'リンクのコピー' },
       h('div', null, 'クリップボードを使えませんでした。下の文字を選んだ状態にしたので、コピーしてください。'),
       note ? h('div', { class: 'linknote' }, note) : null,
@@ -1622,7 +1681,7 @@ const SCENES = [
       if (!navigator.clipboard || !window.isSecureContext) throw new Error('clipboard なし');
       await navigator.clipboard.writeText(text);
       if (local) toast(`「${text}」を写しました。${SHARE_NOTE}`, 4500);
-      else toast('この手のリンクをコピーしました');
+      else toast('この手順のリンクをコピーしました');
     } catch (e) { showLinkBox(text, local ? SHARE_NOTE : ''); }
   }
 
@@ -1634,12 +1693,9 @@ const SCENES = [
       out.push(h('h2', null, `場面${si + 1}　${sc.title}`));
       if (sc.desc) out.push(h('p', null, sc.desc));
       sc.steps.forEach((s, i) => {
-        const route = s.kind === 'self' ? `${nameOf(s.from, s.fromId)}（自分の中）`
-          : s.kind === 'note' ? `補足：${nameOf(s.from, s.fromId)} 〜 ${nameOf(s.to, s.toId)}`
-            : `${nameOf(s.from, s.fromId)} → ${nameOf(s.to, s.toId)}（${KIND_LABEL[s.kind]}）`;
-        const decText = s.decs.length ? s.decs.map((x) => x.dec ? `${x.dec.id} ${x.dec.title}（${own(STATE_LABEL, x.dec.state) || '不明'}）` : `${x.id}（一覧にありません）`).join('\n') : '';
+        const decText = s.decs.length ? s.decs.map((x) => x.dec ? `${x.dec.title}（${own(STATE_LABEL, x.dec.state) || '不明'}）` : `${x.id}（一覧にありません）`).join('\n') : '';
         out.push(h('div', { class: 'p-step' },
-          h('h3', null, `${i + 1}. ${route}：${s.label || '（名前なし）'}`),
+          h('h3', null, `${i + 1}. ${sentenceOf(s)}：${s.label || '（名前なし）'}`),
           h('dl', null,
             ...[[FIELD.does, s.does], [FIELD.screen, s.screen], [FIELD.record, s.record],
               [FIELD.decisions, decText], [FIELD.status, s.status ? (str(own(statusMap, s.status)) || s.status) : '']]
@@ -1648,8 +1704,8 @@ const SCENES = [
     });
     out.push(h('h2', null, '決まりの一覧'));
     out.push(h('table', null,
-      h('thead', null, h('tr', null, h('th', null, 'id'), h('th', null, '決まり'), h('th', null, '状態'), h('th', null, 'メモ'))),
-      h('tbody', null, decisions.map((d) => h('tr', null, h('td', null, d.id), h('td', null, d.title), h('td', null, own(STATE_LABEL, d.state) || '不明'), h('td', null, d.note || '—'))))));
+      h('thead', null, h('tr', null, h('th', null, '決まり'), h('th', null, '状態'), h('th', null, 'メモ'))),
+      h('tbody', null, decisions.map((d) => h('tr', null, h('td', null, d.title), h('td', null, own(STATE_LABEL, d.state) || '不明'), h('td', null, d.note || '—'))))));
     // 作者の表示。残してもらえるとうれしいが、消しても構わない。
     out.push(h('p', { class: 'p-credit' }, CREDIT_TEXT, '　', REPO_URL));
     doc.replaceChildren(...out.filter(Boolean));
@@ -1659,7 +1715,7 @@ const SCENES = [
   const selSpeed = $('selSpeed'), selZoom = $('selZoom');
   selSpeed.value = st.speed; selZoom.value = st.zoom;
   selSpeed.addEventListener('change', () => { st.speed = Object.hasOwn(SPEED, selSpeed.value) ? selSpeed.value : 'normal'; savePrefs(); startDot(); if (st.playing) schedule(); });
-  selZoom.addEventListener('change', () => { st.zoom = selZoom.value; savePrefs(); applyZoom(); scrollToCurrent(true); });
+  selZoom.addEventListener('change', () => { st.zoom = selZoom.value; savePrefs(); redraw(); });
   // 左の一覧を畳む・開く。選んだほうを覚える
   function syncSide() {
     $('app').classList.toggle('side-off', !st.side);
@@ -1668,7 +1724,7 @@ const SCENES = [
   }
   $('bSide').addEventListener('click', () => {
     st.side = !st.side; savePrefs(); syncSide();
-    if (st.side) updateStepList();   // 畳んでいる間に進んだ手まで一覧を動かす
+    if (st.side) updateStepList();   // 畳んでいる間に進んだ手順まで一覧を動かす
     reserveDetail();
   });
   syncSide();
@@ -1683,7 +1739,7 @@ const SCENES = [
   $('bTodos').addEventListener('click', openTodoList);
   { // STATUS の todo の言葉を変えたときは、ボタンの文字もそれに合わせる
     const word = str(statusMap.todo) || '未着手', b = $('bTodos');
-    b.setAttribute('aria-label', `${word}の手の一覧`);
+    b.setAttribute('aria-label', `${word}の手順`);
     b.querySelector('span').firstChild.nodeValue = word;
   }
   document.addEventListener('keydown', (e) => {
@@ -1706,16 +1762,28 @@ const SCENES = [
   // 枠の幅が変わったとき。スマホの寸法は枠の幅で決まるので、図を描き直す
   let drawnFor = '';
   function redraw() {
-    const key = narrowMQ.matches ? 'p' + $('pane').clientWidth : 'wide';
+    const key = narrowMQ.matches ? 'p' + $('pane').clientWidth : 'wide' + labelFs();
     if (key !== drawnFor) { drawnFor = key; renderDiagram(); updateDiagram(); } else applyZoom();
     scrollToCurrent(true);
   }
-  // スマホの「説明」ボタン。図と説明の間を行き来する
-  const jumpToDetail = () => $('detail').getBoundingClientRect().top > window.innerHeight * 0.4;
-  function syncJump() { $('bJump').textContent = jumpToDetail() ? '説明' : '図'; }
-  $('bJump').addEventListener('click', () => {
-    const y = jumpToDetail() ? $('detail').getBoundingClientRect().top + window.scrollY - 8 : 0;
-    window.scrollTo({ top: y, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  // スマホの下のボタン。今見ている所（図・説明・一覧）以外の2つへ、1回で移れるようにする
+  function viewNow() {
+    if ($('steps').getBoundingClientRect().top < window.innerHeight * 0.4) return 'list';
+    return $('detail').getBoundingClientRect().top < window.innerHeight * 0.4 ? 'detail' : 'diagram';
+  }
+  function syncJump() {
+    const v = viewNow();
+    $('bJump').textContent = v === 'detail' ? '図へ' : '説明';
+    $('bList').textContent = v === 'list' ? '図へ' : '一覧';
+  }
+  const scrollPage = (y) => window.scrollTo({ top: y, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  const pageTop = (x) => x.getBoundingClientRect().top + window.scrollY;
+  $('bJump').addEventListener('click', () => scrollPage(viewNow() === 'detail' ? 0 : pageTop($('detail')) - 8));
+  $('bList').addEventListener('click', () => {
+    if (viewNow() === 'list') { scrollPage(0); return; }
+    openScenes.add(st.scene); syncTree();
+    const b = treeBtns(st.scene)[st.step];
+    scrollPage(Math.max(pageTop($('steps')), b && st.step > 0 ? pageTop(b) - window.innerHeight / 3 : 0));
   });
   window.addEventListener('scroll', syncJump, { passive: true });
   if (window.ResizeObserver) {
