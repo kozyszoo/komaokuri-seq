@@ -257,7 +257,6 @@ button, select, input { font: inherit; color: inherit; }
 .d-fields > div { border-top: 1px solid var(--line); padding-top: 6px; }
 .d-fields dt { font-size: 11.5px; font-weight: 700; color: var(--muted); }
 .d-fields dd { margin: 1px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
-.d-fields dd.empty { color: var(--faint); }
 .dec-list { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
 .dec-btn {
   display: flex; align-items: baseline; gap: 6px; text-align: left; border: 1px solid var(--line); background: #fafbfc;
@@ -809,6 +808,12 @@ const SCENES = [
   const roleColor = {};
   roleKeys.forEach((k, i) => { roleColor[k] = ROLE_COLORS[i % ROLE_COLORS.length]; });
   const statusMap = (D.STATUS && typeof D.STATUS === 'object') ? D.STATUS : {};
+  // 説明の欄の見出し。META.fields に書いたものだけ差し替える
+  const FIELD = { does: '何が起きるか', screen: '画面に表示するもの', record: '記録する内容', decisions: '決まったこと・検討中の案', status: '開発の進み具合' };
+  if (meta.fields && typeof meta.fields === 'object') Object.keys(meta.fields).forEach((k) => {
+    if (!Object.hasOwn(FIELD, k)) issues.push(`META.fields の「${k}」は使えません（${Object.keys(FIELD).join('・')} のどれか）`);
+    else if (str(meta.fields[k])) FIELD[k] = str(meta.fields[k]);
+  });
   const STATUS_KEYS = ['done', 'partial', 'todo'];   // 作り終えたかはこの3つのどれか
   Object.keys(statusMap).forEach((k) => { if (!STATUS_KEYS.includes(k)) issues.push(`STATUS の「${k}」は使えません（done・partial・todo のどれか）`); });
   const notifyLabel = str(meta.notifyLabel) || '通知';
@@ -1303,11 +1308,10 @@ const SCENES = [
   // ---------- 右：今の手の説明 ----------
   function field(label, value, wide) {
     const v = str(value);
-    return h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', { class: v ? null : 'empty' }, v || '—（書かれていません）'));
+    return v ? h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', null, v)) : null;   // 書かれていない項目は見出しごと出さない
   }
   function stateChip(state) { return h('span', { class: 'state ' + state }, own(STATE_LABEL, state) || '不明'); }
   function statusChip(status) {
-    if (!status) return h('span', { class: 'status' }, '—（書かれていません）');
     return h('span', { class: 'status s-' + status }, str(own(statusMap, status)) || `不明（${status}）`);
   }
   function routeOf(s) {
@@ -1332,11 +1336,11 @@ const SCENES = [
       h('div', { class: 'd-route' }, routeOf(s)),
       h('h2', { class: 'd-title', id: 'dTitle' }, s.label || '（名前なし）'),
       h('dl', { class: 'd-fields' },
-        field('起きること', s.does, true),
-        field('画面に出るもの', s.screen),
-        field('記録されるもの', s.record),
-        h('div', null, h('dt', null, '決まり'), h('dd', { class: decs ? null : 'empty' }, decs || 'なし')),
-        h('div', null, h('dt', null, '作り終えたか'), h('dd', null, statusChip(s.status)))),
+        field(FIELD.does, s.does, true),
+        field(FIELD.screen, s.screen),
+        field(FIELD.record, s.record),
+        decs ? h('div', null, h('dt', null, FIELD.decisions), h('dd', null, decs)) : null,
+        s.status ? h('div', null, h('dt', null, FIELD.status), h('dd', null, statusChip(s.status))) : null),
       h('div', { class: 'd-nav' },
         h('button', { class: 'btn', type: 'button', disabled: st.step === 0, onclick: () => step(-1) }, '← 前の手'),
         h('button', { class: 'btn', type: 'button', disabled: st.step >= sc.steps.length - 1, onclick: () => step(1) }, '次の手 →')),
@@ -1633,15 +1637,13 @@ const SCENES = [
         const route = s.kind === 'self' ? `${nameOf(s.from, s.fromId)}（自分の中）`
           : s.kind === 'note' ? `補足：${nameOf(s.from, s.fromId)} 〜 ${nameOf(s.to, s.toId)}`
             : `${nameOf(s.from, s.fromId)} → ${nameOf(s.to, s.toId)}（${KIND_LABEL[s.kind]}）`;
-        const decText = s.decs.length ? s.decs.map((x) => x.dec ? `${x.dec.id} ${x.dec.title}（${own(STATE_LABEL, x.dec.state) || '不明'}）` : `${x.id}（一覧にありません）`).join('\n') : 'なし';
+        const decText = s.decs.length ? s.decs.map((x) => x.dec ? `${x.dec.id} ${x.dec.title}（${own(STATE_LABEL, x.dec.state) || '不明'}）` : `${x.id}（一覧にありません）`).join('\n') : '';
         out.push(h('div', { class: 'p-step' },
           h('h3', null, `${i + 1}. ${route}：${s.label || '（名前なし）'}`),
           h('dl', null,
-            h('dt', null, '起きること'), h('dd', null, s.does || '—'),
-            h('dt', null, '画面'), h('dd', null, s.screen || '—'),
-            h('dt', null, '記録'), h('dd', null, s.record || '—'),
-            h('dt', null, '決まり'), h('dd', null, decText),
-            h('dt', null, '作り終えたか'), h('dd', null, s.status ? (str(own(statusMap, s.status)) || s.status) : '—'))));
+            ...[[FIELD.does, s.does], [FIELD.screen, s.screen], [FIELD.record, s.record],
+              [FIELD.decisions, decText], [FIELD.status, s.status ? (str(own(statusMap, s.status)) || s.status) : '']]
+              .filter(([, v]) => v).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)]))));
       });
     });
     out.push(h('h2', null, '決まりの一覧'));
