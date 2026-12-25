@@ -8,6 +8,7 @@
 送り先は設定ファイルで決め、ページからは選べない。
 
   GET  /<名前>/        登録した HTML（送信の印を足して返す）
+  GET  /<名前>/target  送り先のセッションの名前と様子
   POST /<名前>/send    書かれた文をセッションへ送る
 
 設定は ~/.config/komaokuri-spec/send.json。ほかの端末から使うときだけ、public_host と owner を足す
@@ -18,6 +19,7 @@
 ほかの HTML も置いてある Web サーバーと、同じホスト名・同じポートで出さないこと。
 そこにある別の HTML の JavaScript からも、セッションへ指示を送れてしまう。
 """
+import hashlib
 import json
 import os
 import re
@@ -25,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
@@ -40,6 +43,8 @@ RID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 
 _lock = threading.Lock()
+_recent = {}  # （登録名, 手順, 文）→ 送れた時刻。別のタブや端末から続けて同じ文が来たときに使う
+SAME_SECONDS = 10
 _done = {}  # 送信の番号 → 結果。同じ番号の2回目は送らない
 
 
@@ -61,7 +66,7 @@ def build_message(data):
     c = lambda k, n: clean(data.get(k), n, True)
     return (
         f"【手順書から】{c('doc', 100)} ＞ {c('scene', 100)} ＞ {c('label', 200)}（{c('key', 120)}）\n"
-        f"すること: {c('does', 600)}\n\n依頼:\n{clean(data.get('text'), MAX_TEXT)}"
+        f"{c('field', 40) or 'すること'}: {c('does', 600)}\n\n依頼:\n{clean(data.get('text'), MAX_TEXT)}"
     )
 
 
@@ -76,12 +81,30 @@ def find_agent(session):
     return hits[0] if len(hits) == 1 else None
 
 
+def target_id(session):
+    """ページが見ている送り先と、今の設定の送り先が同じかを確かめるための印。"""
+    return hashlib.sha256(session.encode("utf-8")).hexdigest()[:16]
+
+
+def describe(session):
+    """送り先の名前と様子。送る前に、どこへ届くかを見せるため。"""
+    try:
+        agent = find_agent(session)
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError):
+        return {"result": "error", "message": "端末の管理（herdr）につながりません。"}
+    if not agent:
+        return {"result": "no_session", "message": "送り先のセッションが開いていません。"}
+    state = {"working": "作業中", "blocked": "確認の返事待ち", "idle": "待機中", "done": "待機中"}.get(agent.get("agent_status"), "様子は不明")
+    title = clean(agent.get("terminal_title_stripped"), 60, True) or "名前なし"
+    return {"result": "ok", "message": f"送り先は「{title}」（{state}）"}
+
+
 def deliver(session, message):
     """（HTTP の番号, 結果）を返す。送り先が見つからなくても、ほかのセッションへは送らない。"""
     try:
         agent = find_agent(session)
     except (OSError, ValueError, KeyError, subprocess.SubprocessError):
-        return 502, {"result": "error", "message": "herdr につながりません。送っていません。"}
+        return 502, {"result": "error", "message": "端末の管理（herdr）につながりません。送っていません。"}
     if not agent:
         return 409, {"result": "no_session", "message": "送り先のセッションが開いていません。送っていません。"}
     if agent.get("agent_status") == "blocked":
@@ -91,7 +114,7 @@ def deliver(session, message):
     except subprocess.TimeoutExpired:
         return 504, {"result": "unknown", "message": "届いたか確認できませんでした。セッションを見てから、送り直してください。"}
     except OSError:
-        return 502, {"result": "error", "message": "herdr を動かせません。送っていません。"}
+        return 502, {"result": "error", "message": "端末の管理（herdr）を動かせません。送っていません。"}
     if r.returncode != 0:
         if "agent_blocked" in r.stdout + r.stderr:
             return 409, {"result": "blocked", "message": "セッションが確認の返事を待っています。先にそちらへ答えてください。送っていません。"}
@@ -137,6 +160,10 @@ class Handler(BaseHTTPRequestHandler):
         if not self.origin_ok(cfg):
             return self.deny(403, "この端末からは開けません。")
         path = unquote(urlsplit(self.path).path)
+        m = re.match(r"^/([a-z0-9-]+)/target$", path)
+        if m and m.group(1) in cfg["targets"]:
+            session = cfg["targets"][m.group(1)]["session"]
+            return self.reply(200, dict(describe(session), to=target_id(session)))
         target = cfg["targets"].get(path.strip("/"))
         if not target or not path.endswith("/"):   # 末尾の / が無いと、送り先の場所がずれる
             return self.deny(404, "ページがありません。")
@@ -174,10 +201,19 @@ class Handler(BaseHTTPRequestHandler):
             return self.deny(400, "文が空です。")
         if len(clean(data["text"], MAX_TEXT + 1)) > MAX_TEXT:
             return self.deny(413, f"文が長すぎます（{MAX_TEXT}字まで）。")
+        if data.get("to") != target_id(target["session"]):
+            return self.reply(409, {"result": "target_changed", "message": "送り先が変わったか、確かめられていません。下の送り先を見てから、もう一度押してください。送っていません。"})
         with _lock:
             done = _done.get(data["rid"])
+            same = (m.group(1), clean(data.get("key"), 120, True), clean(data["text"], MAX_TEXT))
+            if not done and time.monotonic() - _recent.get(same, float("-inf")) < SAME_SECONDS:
+                done = 200, {"result": "sent", "message": "同じ文を送ったばかりなので、1回分だけ届けました。"}
             if not done:
                 done = deliver(target["session"], build_message(data))
+                if done[1]["result"] == "sent":
+                    _recent[same] = time.monotonic()
+                    while len(_recent) > 500:
+                        _recent.pop(next(iter(_recent)))
                 if done[1]["result"] in ("sent", "unknown"):
                     _done[data["rid"]] = done
                     while len(_done) > 500:
