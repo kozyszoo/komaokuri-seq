@@ -1,4 +1,4 @@
-添付の komaokuri-seq.html は「コマ送り仕様書」の型、
+添付の komaokuri-seq.html は「コマ送り手順書」の型、
 docs/data-format.md はその書き方です。
 <script> の中の「ここから書き換える」から
 「ここまで書き換える」までだけを書き換えて、
@@ -31,7 +31,7 @@ docs/data-format.md はその書き方です。
 　（閉じの script タグが入るとページが壊れる）
 ・外部の読み込みや通信を足さない
 ・META の題と役割の名前も書き換える
-・画面の右上の「コマ送り仕様書 by kozzy」
+・画面の右上の「コマ送り手順書 by kozzy」
 　は残す
 
 （ここに仕様か Mermaid を貼る）

@@ -20,7 +20,7 @@
 ・外部のライブラリや画像・フォントを読み込まず、
 　外部と通信する処理も入れない
 ・いちばん下に小さく
-　「参考にした作り方 コマ送り仕様書 by kozzy
+　「参考にした作り方 コマ送り手順書 by kozzy
 　https://github.com/kozyszoo/komaokuri-seq」
 　と入れる
 

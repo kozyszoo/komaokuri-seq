@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""コマ送り仕様書に書いた文を、決めた Claude Code のセッションへ送るサーバー（標準ライブラリのみ）。
+"""コマ送り手順書に書いた文を、決めた Claude Code のセッションへ送るサーバー（標準ライブラリのみ）。
 
   python3 session_send.py add <名前> <HTML>    今のセッションを送り先にして登録する（Claude Code の中で動かす）
   python3 session_send.py serve               http://127.0.0.1:4332/<名前>/ で配る

@@ -1,5 +1,5 @@
 <!--
-コマ送り仕様書（komaokuri-seq） v0.1
+コマ送り手順書（komaokuri-seq） v0.1
 リポジトリ: https://github.com/kozyszoo/komaokuri-seq
 
 MIT License
@@ -30,7 +30,7 @@ SOFTWARE.
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:,">
-<title>コマ送り仕様書</title>
+<title>コマ送り手順書</title>
 <style>
 /* ===== 色と文字の基本 ===== */
 :root {
@@ -124,8 +124,6 @@ button, select, input { font: inherit; color: inherit; }
 }
 .credit:hover { color: var(--accent); text-decoration: underline; }
 
-@media (max-width: 1365px) { .bar .t-long { display: none; } }   /* 操作の帯を1段に収める */
-
 /* ===== 警告の帯 ===== */
 .alerts:empty { display: none; }
 .alert { display: flex; gap: 10px; align-items: flex-start; padding: 8px 14px; border-bottom: 1px solid; font-size: 13px; }
@@ -138,9 +136,9 @@ button, select, input { font: inherit; color: inherit; }
 /* ===== 左の区画：題と、場面の中に手順を入れ子にした一覧 ===== */
 .head, .steps { background: var(--panel); border-right: 1px solid var(--line); }
 .head { padding: 14px 16px 8px; }
+.head h1, .head .sub, .d-title { overflow-wrap: anywhere; word-break: auto-phrase; text-wrap: balance; }
 .head h1 { margin: 0; font-size: 19px; line-height: 1.35; }
 .head .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.badge { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: #eef0f4; color: var(--muted); font-size: 11px; font-weight: 600; vertical-align: 3px; border: 1px solid var(--line); }
 .head .lead { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
 .scenes { display: none; }   /* 場面の横並びはスマホだけ。広い画面では入れ子の一覧で選ぶ */
 .steps .cap { margin: 4px 6px; font-size: 11px; font-weight: 700; color: var(--faint); letter-spacing: .05em; }
@@ -243,6 +241,12 @@ button, select, input { font: inherit; color: inherit; }
 .step.dim { opacity: .55; }
 .step.current.dim { opacity: .7; }
 .step { transition: opacity .25s; }
+.step-text { overflow-wrap: anywhere; }
+.step-text p, .step-text ul { margin: 0; padding: 0; }
+.step-text p:empty { min-height: 1lh; }
+.step-text > ul + p { margin-top: .35em; }
+.step-text ul { list-style: none; }
+.step-text li { display: grid; grid-template-columns: 1.35em minmax(0, 1fr); }
 /* 今の手順の矢印のそばに重ねて出す吹き出し。図の線は動かさない。吹き出しの上を押しても、下に隠れた手順へは移らない */
 .bubble {
   position: absolute; z-index: 1; padding: 8px 13px 10px; border: 1.5px solid var(--accent); border-radius: 10px;
@@ -355,8 +359,6 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 .dlg-body details { margin-top: 10px; }
 .dlg-body summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .dlg-actions .end { margin-left: auto; }
-.dec-card { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
-.dec-card .row { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
 .empty-msg { color: var(--faint); }
 .toast { position: fixed; z-index: 30; left: 50%; bottom: 20px; transform: translateX(-50%); background: #1f2933; color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 13px; }
 
@@ -414,9 +416,9 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .phone-only { display: inline-flex; }
   .bar, .scenes { display: contents; }
   .alerts { order: 0; }
-  .app > .head { order: 0; flex: 1 1 0; border-right: 0; padding: 8px 12px 6px; }
-  .head h1 { font-size: 16px; }
-  .head .sub { margin: 0; font-size: 12px; }
+  .app > .head { display: contents; }
+  .head h1 { flex: 1 1 0; min-width: 0; padding: 8px 12px 6px; font-size: 16px; background: var(--panel); }
+  .head .sub { order: 2; flex: 0 0 100%; min-width: 0; margin: 0; padding: 0 12px 6px; font-size: 12px; background: var(--panel); }
   .head .lead { display: none; }
   .credit { order: 1; flex: none; margin: 0; padding: 11px 12px 6px 4px; font-size: 11px; background: var(--panel); }
   .scene-list { order: 2; flex: 0 0 100%; min-width: 0; flex-direction: row; overflow-x: auto; gap: 6px; padding: 2px 12px 8px; background: var(--panel); scrollbar-width: none; }
@@ -444,7 +446,6 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .bar > #bSide, .bar > #bInfo, .grip { display: none; }
   .bar > .group { order: 6; padding: 8px 12px 0; gap: 8px; }
   .bar > .group:not(.g-move) { flex: 0 0 100%; }
-  .bar > .g-lists { position: sticky; top: 0; z-index: 5; padding: 8px 12px; background: var(--bg); }   /* 一覧を見ている間、上に残す */
   .bar .btn, .field select, .dec-btn { min-height: 44px; }
   .dec-btn { align-items: center; }
   .field.zoom { display: none; }
@@ -520,12 +521,8 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
         </select>
       </label>
     </div>
-    <div class="group g-lists">
-      <button class="btn" id="bDecs" type="button" aria-label="決まったこと・検討中の案"><span>決まったこと<span class="t-long">・案</span></span></button>
-      <button class="btn" id="bTodos" type="button" aria-label="未着手の手順"><span>未着手<span class="t-long">の手順</span></span></button>
-    </div>
     <!-- 作者の表示。残してもらえるとうれしいが、消しても構わない。 -->
-    <a class="credit" id="credit" href="https://github.com/kozyszoo/komaokuri-seq" target="_blank" rel="noopener">コマ送り仕様書 by kozzy</a>
+    <a class="credit" id="credit" href="https://github.com/kozyszoo/komaokuri-seq" target="_blank" rel="noopener">コマ送り手順書 by kozzy</a>
     <button class="btn" id="bInfo" type="button" aria-controls="detail"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 2.5h13v11h-13zM10 2.5v11" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>説明</button>
   </div>
 
@@ -534,7 +531,7 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
 
   <!-- 左：題 -->
   <header class="head" id="head">
-    <h1><span id="hTitle"></span><span class="badge" id="hBadge"></span></h1>
+    <h1 id="hTitle"></h1>
     <p class="sub" id="hSub"></p>
     <p class="lead" id="hLead"></p>
   </header>
@@ -599,7 +596,6 @@ const META = {
   id: 'room',                       // ブラウザに設定を覚えるときの名前
   title: '会議室の予約',
   subtitle: '動く流れの図と手順書',
-  badge: '見本',                     // 空なら出さない
   lead: '場面を選び、「再生」か「次」で進めます。',
   roles: { u: '利用者', bot: '予約サーバー', staff: '総務', sys: 'アプリ・カレンダー・扉' },
   notifyLabel: '通知',               // kind:'notify' の意味
@@ -636,7 +632,7 @@ const SCENES = [
     desc: '利用者が条件で空いている部屋を探し、予約を確保するまで。',
     steps: [
       { id: 'search', from: 'user', to: 'app', kind: 'msg', label: '空いている部屋を探す', act: 'で空きを探す',
-        does: '利用者が日時・人数・モニターの有無を入れて検索する。',
+        does: '利用者が次の条件を入れて検索する。\n- 日時\n- 人数\n- モニターの有無',
         screen: '「日時と人数を入れてください」と検索ボタン',
         record: 'なし（入力中なので保存しない）',
         decisions: ['D1'], status: 'done' },
@@ -663,7 +659,7 @@ const SCENES = [
       { id: 'hold', from: 'server', kind: 'self', label: '重なりを確かめて確保する',
         does: '同じ部屋・同じ時間にほかの予約が無いかを確かめ、無ければ確保する。',
         screen: 'なし（サーバーの中の処理）',
-        record: '予約（部屋・時間・予約した人・確保した時刻）',
+        record: '予約の内容\n- 部屋\n- 時間\n- 予約した人\n- 確保した時刻',
         decisions: ['D2'], status: 'done' },
       { id: 'cal-add', from: 'server', to: 'cal', kind: 'msg', label: 'カレンダーに予定を入れる', act: 'に予定を入れる',
         does: '予約した人のカレンダーに予定を入れる。参加者への招待はまだ送れない。',
@@ -806,7 +802,7 @@ const SCENES = [
   'use strict';
 
   const REPO_URL = 'https://github.com/kozyszoo/komaokuri-seq';
-  const CREDIT_TEXT = 'コマ送り仕様書 by kozzy';
+  const CREDIT_TEXT = 'コマ送り手順書 by kozzy';
   const ID_RE = /^[a-z0-9-]+$/;          // 手順の id と場面の key に使える文字
   const REF_RE = /^[A-Za-z0-9_-]+$/;     // 登場する人と決まりの id に使える文字
   const KINDS = ['msg', 'reply', 'notify', 'self', 'note'];
@@ -852,7 +848,28 @@ const SCENES = [
   const SVGNS = 'http://www.w3.org/2000/svg';
   function sv(tag, attrs, ...kids) { const n = document.createElementNS(SVGNS, tag); setAttrs(n, attrs); return put(n, kids); }
   const str = (v) => (v == null ? '' : String(v));
-  const oneLine = (v) => str(v).replace(/\s*\n\s*/g, '');
+  const oneLine = (v) => str(v).replace(/^- /gm, '・').replace(/\s*\n\s*/g, '');
+  function stepText(value) {
+    const box = h('div', { class: 'step-text' });
+    let list;
+    const lines = value.split(/\r\n?|\n/), numbered = (l) => /^[①-⑳]/.test(l || '');
+    for (const [i, line] of lines.entries()) {
+      // 番号の行が1つだけなら「⑤ の決定に合わせ…」のような文なので、箇条書きにしない
+      const item = numbered(line) && !numbered(lines[i - 1]) && !numbered(lines[i + 1]) ? null : /^(- |[①-⑳])/.exec(line);
+      if (!item) {
+        list = null;
+        box.append(h('p', null, line));
+        continue;
+      }
+      if (!list) {
+        list = h('ul', { role: 'list' });
+        box.append(list);
+      }
+      const mark = item[0] === '- ' ? '・' : item[0];
+      list.append(h('li', null, h('span', null, mark), h('span', null, line.slice(item[0].length).trimStart())));
+    }
+    return box;
+  }
   const $ = (id) => document.getElementById(id);
 
   // ---------- データの読み込み ----------
@@ -1056,15 +1073,12 @@ const SCENES = [
   // ---------- 題・場面・手順の一覧 ----------
   function renderHead() {
     $('hTitle').textContent = str(meta.title);
-    const badge = $('hBadge');
-    badge.textContent = str(meta.badge);
-    badge.hidden = !str(meta.badge);
     $('hSub').textContent = str(meta.subtitle);
     $('hSub').hidden = !str(meta.subtitle);
     $('hLead').textContent = str(meta.lead);
     $('hLead').hidden = !str(meta.lead);
     $('legNotify').textContent = notifyLabel;
-    document.title = (str(meta.title) ? str(meta.title) + ' | ' : '') + 'コマ送り仕様書';
+    document.title = (str(meta.title) ? str(meta.title) + ' | ' : '') + 'コマ送り手順書';
     const rb = $('roleBtns');
     const mk = (key, label) => h('button', { class: 'btn', type: 'button', 'data-role': key, 'aria-pressed': String(st.role === key), onclick: () => setRole(key) },
       key === 'all' ? null : h('span', { class: 'role-dot', style: { '--c': actorById.get(key).color } }), label);
@@ -1305,7 +1319,7 @@ const SCENES = [
   function fillBubble(s) {
     const box = $('bubble');
     box.className = 'bubble ' + s.kind;
-    box.replaceChildren(h('span', { class: 'b-who' }, `${s.idx + 1}. ${sentenceOf(s)}`), bubbleText(s));
+    box.replaceChildren(h('span', { class: 'b-who' }, `${s.idx + 1}. ${sentenceOf(s)}`), s.does ? stepText(s.does) : bubbleText(s));
     return box;
   }
   // 図を縦に scrollTop まで動かしたときの置き場所を決める。矢印の下に入ればそこへ、入らなければ上へ重ねる。
@@ -1429,7 +1443,7 @@ const SCENES = [
   // ---------- 右：今の手順の説明 ----------
   function field(label, value, wide) {
     const v = str(value);
-    return v ? h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', null, v)) : null;   // 書かれていない項目は見出しごと出さない
+    return v ? h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', null, stepText(v))) : null;   // 書かれていない項目は見出しごと出さない
   }
   function stateChip(state) { return h('span', { class: 'state ' + state }, own(STATE_LABEL, state) || '不明'); }
   function statusChip(status) {
@@ -1694,7 +1708,7 @@ const SCENES = [
         h('button', { class: 'link', type: 'button', id: 'bReuse', onclick: () => { if (draftOf(s).trim()) keep(undo, k, draftOf(s)); keep(drafts, k, sentLog[k].text); delete sending[k]; syncSend(k); $('sendText').focus(); } }, 'この文を欄に入れる')));
   }
 
-  // ---------- ダイアログ（決まり・一覧） ----------
+  // ---------- ダイアログ（決まり・質問と修正案） ----------
   const dlg = $('dlg');
   function openDialog(title, ...kids) {
     stopPlay();   // 読んでいる間に手順が変わらないようにする
@@ -1728,31 +1742,6 @@ const SCENES = [
       h('h3', null, `関連する手順（${dec.users.length}件）`),
       h('div', { id: 'decUsers' }, usersList(dec)));
   }
-  function openDecisionList() {
-    openDialog(`決まったこと・検討中の案（${decisions.length}件）`,
-      decisions.length ? decisions.map((d) => h('div', { class: 'dec-card' },
-        h('div', { class: 'row' }, h('strong', null, d.title), stateChip(d.state)),
-        d.note ? h('p', { class: 'note' }, d.note) : null,
-        h('h3', null, `関連する手順（${d.users.length}件）`),
-        usersList(d))) : h('p', { class: 'empty-msg' }, '決まったことも検討中の案も、まだありません。'));
-  }
-  // 未着手の手順の一覧。担当で絞れる（図の「担当」で選んだものから始める）
-  function openTodoList() {
-    const word = str(statusMap.todo) || '未着手';
-    const all = scenes.flatMap((sc) => sc.steps.filter((s) => s.status === 'todo'));
-    const has = doers.filter((a) => all.some((s) => s.from === a)).map((a) => a.id);
-    const box = h('div', { id: 'todoList' }), pick = h('div', { class: 'group', role: 'group', 'aria-label': '担当で絞る' });
-    const show = (key) => {
-      const list = key === 'all' ? all : all.filter((s) => s.from && s.from.id === key);
-      $('dlgTitle').textContent = `${word}の手順（${list.length}件）`;
-      pick.replaceChildren(...['all', ...has].map((k) => h('button', { class: 'btn', type: 'button', 'aria-pressed': String(k === key), onclick: () => show(k) },
-        k === 'all' ? 'すべて' : nameOf(actorById.get(k)))));
-      box.replaceChildren(...groupedList(list).flat());
-    };
-    openDialog(`${word}の手順（${all.length}件）`, all.length ? [has.length > 1 ? pick : null, box] : h('p', { class: 'empty-msg' }, `${word}の手順はありません。`));
-    if (all.length) show(has.includes(st.role) ? st.role : 'all');
-  }
-
   // 質問・修正案をまとめて、Claude Code に貼れる文にする
   function notesText() {
     const items = [];
@@ -1764,7 +1753,7 @@ const SCENES = [
     const n = items.length + lost.length;
     const quote = (v) => v.trim().split(/\r?\n/).map((l) => '> ' + l);
     const L = [
-      `コマ送り仕様書「${oneLine(meta.title) || '（題なし）'}」への質問・修正案です（${n}件）。`,
+      `コマ送り手順書「${oneLine(meta.title) || '（題なし）'}」への質問・修正案です（${n}件）。`,
       `ファイル: ${file || '（名前なし）'}（META.id: ${str(meta.id) || 'なし'}）`,
       '',
       'お願い',
@@ -1933,7 +1922,7 @@ const SCENES = [
   // ---------- 印刷用の手順書 ----------
   function renderPrint() {
     const doc = $('printDoc');
-    const out = [h('h1', null, str(meta.title) || 'コマ送り仕様書'), meta.subtitle ? h('p', null, str(meta.subtitle)) : null];
+    const out = [h('h1', null, str(meta.title) || 'コマ送り手順書'), meta.subtitle ? h('p', null, str(meta.subtitle)) : null];
     scenes.forEach((sc, si) => {
       out.push(h('h2', null, `場面${si + 1}　${sc.title}`));
       if (sc.desc) out.push(h('p', null, sc.desc));
@@ -1942,8 +1931,9 @@ const SCENES = [
         out.push(h('div', { class: 'p-step' },
           h('h3', null, `${i + 1}. ${sentenceOf(s)}：${s.label || '（名前なし）'}`),
           h('dl', null,
-            ...[[FIELD.does, s.does], [FIELD.screen, s.screen], [FIELD.record, s.record],
-              [FIELD.decisions, decText], [FIELD.status, s.status ? (str(own(statusMap, s.status)) || s.status) : '']]
+            ...['does', 'screen', 'record'].filter((key) => s[key])
+              .flatMap((key) => [h('dt', null, FIELD[key]), h('dd', null, stepText(s[key]))]),
+            ...[[FIELD.decisions, decText], [FIELD.status, s.status ? (str(own(statusMap, s.status)) || s.status) : '']]
               .filter(([, v]) => v).flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)]))));
       });
     });
@@ -2035,13 +2025,6 @@ const SCENES = [
   $('bPrev').addEventListener('click', () => step(-1));
   $('bNext').addEventListener('click', () => step(1));
   $('bPlay').addEventListener('click', togglePlay);
-  $('bDecs').addEventListener('click', openDecisionList);
-  $('bTodos').addEventListener('click', openTodoList);
-  { // STATUS の todo の言葉を変えたときは、ボタンの文字もそれに合わせる
-    const word = str(statusMap.todo) || '未着手', b = $('bTodos');
-    b.setAttribute('aria-label', `${word}の手順`);
-    b.querySelector('span').firstChild.nodeValue = word;
-  }
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
     if (dlg.open) return;
@@ -2083,7 +2066,7 @@ const SCENES = [
     if (viewNow() === 'list') { scrollPage(0); return; }
     openScenes.add(st.scene); syncTree();
     const b = treeBtns(st.scene)[st.step];
-    scrollPage(Math.max(pageTop($('steps')) - document.querySelector('.g-lists').offsetHeight, b && st.step > 0 ? pageTop(b) - window.innerHeight / 3 : 0));
+    scrollPage(Math.max(pageTop($('steps')), b && st.step > 0 ? pageTop(b) - window.innerHeight / 3 : 0));
   });
   window.addEventListener('scroll', syncJump, { passive: true });
   if (window.ResizeObserver) {

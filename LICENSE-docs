@@ -1,4 +1,4 @@
-コマ送り仕様書（kozzy）の文章と頼み方の文面
+コマ送り手順書（kozzy）の文章と頼み方の文面
 
 対象: README.md、docs/ の中の文書と画像、prompts/ の中の文面、skills/komaokuri-seq/ の SKILL.md と data-format.md
 （komaokuri-seq.html とその写し skills/komaokuri-seq/komaokuri-seq.html は MIT License です）
@@ -7,7 +7,7 @@
 写したものや作り変えたものを公開・配布するときは、次のように表示してください。
 作り変えていないときは、最後の「一部改変」の行を省きます。
 
-  出典: コマ送り仕様書（kozzy）
+  出典: コマ送り手順書（kozzy）
   https://github.com/kozyszoo/komaokuri-seq
   CC BY 4.0 https://creativecommons.org/licenses/by/4.0/deed.ja
   一部改変
