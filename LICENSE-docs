@@ -1,7 +1,8 @@
 コマ送り手順書（kozzy）の文章と頼み方の文面
 
 対象: README.md、docs/ の中の文書と画像、prompts/ の中の文面、skills/komaokuri-seq/ の SKILL.md と data-format.md
-（komaokuri-seq.html とその写し skills/komaokuri-seq/komaokuri-seq.html は MIT License です）
+（komaokuri-seq.html とその写し skills/komaokuri-seq/komaokuri-seq.html、
+　skills/komaokuri-seq/session_send.py は MIT License です）
 
 これらは Creative Commons 表示 4.0 国際（CC BY 4.0）で公開しています。
 写したものや作り変えたものを公開・配布するときは、次のように表示してください。
@@ -14,4 +15,4 @@
 
 ライセンスの全文: https://creativecommons.org/licenses/by/4.0/legalcode.ja
 
-HTML とスクリプト（komaokuri-seq.html）は MIT License です（LICENSE）。
+HTML（komaokuri-seq.html）とスクリプト（session_send.py）は MIT License です（LICENSE）。

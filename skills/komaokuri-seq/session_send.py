@@ -43,7 +43,7 @@ RID_RE = re.compile(r"^[A-Za-z0-9-]{8,64}$")
 CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u2028\u2029]")
 
 _lock = threading.Lock()
-_recent = {}  # （登録名, 手順, 文）→ 送れた時刻。別のタブや端末から続けて同じ文が来たときに使う
+_recent = {}  # （登録名, 送り先, 手順, 文）→ 送れた時刻。別のタブや端末から続けて同じ文が来たときに使う
 SAME_SECONDS = 10
 _done = {}  # 送信の番号 → 結果。同じ番号の2回目は送らない
 
@@ -205,7 +205,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(409, {"result": "target_changed", "message": "送り先が変わったか、確かめられていません。下の送り先を見てから、もう一度押してください。送っていません。"})
         with _lock:
             done = _done.get(data["rid"])
-            same = (m.group(1), clean(data.get("key"), 120, True), clean(data["text"], MAX_TEXT))
+            same = (m.group(1), target["session"], clean(data.get("key"), 120, True), clean(data["text"], MAX_TEXT))
             if not done and time.monotonic() - _recent.get(same, float("-inf")) < SAME_SECONDS:
                 done = 200, {"result": "sent", "message": "同じ文を送ったばかりなので、1回分だけ届けました。"}
             if not done:

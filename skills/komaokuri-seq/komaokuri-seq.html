@@ -891,6 +891,8 @@ const SCENES = [
   const issues = [];
   if (unreadable.length) issues.push(`データの書き方に誤りがあります（引用符・カンマ・括弧を確かめてください）。読めなかったもの：${unreadable.join('・')}`);
   const meta = (D.META && typeof D.META === 'object') ? D.META : {};
+  const sendUrl = /^https?:\/\//i.test(str(meta.sendUrl)) ? str(meta.sendUrl) : '';   // javascript: などをリンクにしない
+  if (str(meta.sendUrl) && !sendUrl) issues.push('META.sendUrl は http:// か https:// で始まる URL にしてください');
   const roles = (meta.roles && typeof meta.roles === 'object') ? meta.roles : {};
   const ROLE_KEYS = ['u', 'bot', 'staff', 'sys'];   // 役割はこの4つのどれか
   const roleKeys = Object.keys(roles);
@@ -1022,15 +1024,19 @@ const SCENES = [
   const noteStore = 'komaokuri-notes:' + (str(meta.id) || 'default');
   const notes = Object.create(null);   // 「場面のkey/手順のid」→ 書いた文
   let notesSaved = true;
-  try {
-    const o = JSON.parse(localStorage.getItem(noteStore) || '{}');
-    if (o && typeof o === 'object') Object.keys(o).forEach((k) => { if (typeof o[k] === 'string' && o[k].trim()) notes[k] = o[k]; });
-  } catch (e) { /* 読めない環境では空から始める */ }
-  // 1件だけを変えるときは k を渡す。別のタブで書いたメモを消さないよう、保存してある最新のものに重ねる
+  // 保存してある内容に入れ替える。読めない環境では、手元のものをそのまま使う
+  function loadNotes() {
+    let o;
+    try { o = JSON.parse(localStorage.getItem(noteStore) || '{}'); } catch (e) { return; }
+    Object.keys(notes).forEach((x) => { delete notes[x]; });
+    if (o && typeof o === 'object') Object.keys(o).forEach((x) => { if (typeof o[x] === 'string' && o[x].trim()) notes[x] = o[x]; });
+  }
+  loadNotes();
+  // 1件だけを変えるときは k を渡す。別のタブで書いたメモや消したメモに合わせてから、その1件を重ねる
   function saveNotes(k) {
-    if (k) {
+    if (k && notesSaved) {   // 保存できていない間は、手元にしか無いメモを消さないよう読み直さない
       const mine = notes[k];
-      try { const o = JSON.parse(localStorage.getItem(noteStore) || '{}'); Object.keys(o).forEach((x) => { if (typeof o[x] === 'string' && o[x].trim()) notes[x] = o[x]; }); } catch (e) { /* 手元のものだけで保存する */ }
+      loadNotes();
       if (mine) notes[k] = mine; else delete notes[k];
     }
     try {
@@ -1041,6 +1047,14 @@ const SCENES = [
   }
   const noteKey = (s) => s.scene.key + '/' + s.id;
   const noteCount = () => Object.keys(notes).length;
+  window.addEventListener('storage', (e) => {   // 別のタブでメモを書いたり消したりしたとき
+    if ((e.key !== noteStore && e.key !== null) || !notesSaved) return;
+    loadNotes();
+    updateNoteMarks();
+    const s = curStep(), ta = $('noteText'), b = $('bSendNotes');
+    if (s && ta) ta.value = notes[noteKey(s)] || '';
+    if (b) syncNoteBtn(b);
+  });
 
   const curScene = () => scenes[st.scene];
   const curStep = () => (curScene() ? curScene().steps[st.step] : null);
@@ -1496,6 +1510,11 @@ const SCENES = [
     box.style.minHeight = max + 'px';
   }
   const NOTE_HINT = 'このブラウザの中に自動で保存されます。人に渡すときは、下のボタンでコピーします。';
+  function syncNoteBtn(b) {
+    const n = noteCount();
+    b.textContent = `質問・修正案をまとめてコピー（${n}件）`;
+    b.disabled = !n;
+  }
   function noteBox(s) {
     const k = noteKey(s);
     const ta = h('textarea', { id: 'noteText', rows: 3, 'aria-describedby': 'noteHint',
@@ -1503,21 +1522,16 @@ const SCENES = [
     ta.value = notes[k] || '';
     const hint = h('p', { class: 'hint', id: 'noteHint' }, NOTE_HINT);
     const send = h('button', { class: 'btn send', type: 'button', id: 'bSendNotes', onclick: openNotes });
-    const setSend = () => {
-      const n = noteCount();
-      send.textContent = `質問・修正案をまとめてコピー（${n}件）`;
-      send.disabled = !n;
-    };
     ta.addEventListener('focus', () => { if (st.playing) stopPlay(); });   // 書いている間に手順が変わらないようにする
     ta.addEventListener('input', () => {
       const had = !!notes[k];
       if (ta.value.trim()) notes[k] = ta.value; else delete notes[k];
       saveNotes(k);
       hint.textContent = notesSaved ? NOTE_HINT : 'このブラウザでは保存できません。ページを閉じると消えます。';
-      setSend();
+      syncNoteBtn(send);
       if (had !== !!notes[k]) updateNoteMarks();
     });
-    setSend();
+    syncNoteBtn(send);
     if (!canSend) return h('div', { class: 'd-notes' }, h('label', { for: 'noteText' }, '質問・修正案のメモ'), ta, hint, send);
     ta.setAttribute('aria-label', '質問・修正案のメモ');   // 上の送る欄と取り違えないよう、書いていないときは畳んでおく
     return h('details', { class: 'd-notes', open: !!notes[k] }, h('summary', null, '質問・修正案のメモ（送りません）'), ta, hint, send);
@@ -1556,12 +1570,14 @@ const SCENES = [
     const s = curStep(); if (s) syncSend(noteKey(s));
   });
   let sendTo = { text: '', cls: '', id: '' };   // 送り先のセッションの名前と様子
+  let seenId = '';   // 本人に見せた送り先。自動の確認で送り先が変わっても、知らせるまではこのまま残す
   async function loadTarget() {
     if (!canSend) return;
     try {
       const d = await (await fetch(new URL('target', location.href))).json();
       sendTo = { text: str(d.message), cls: d.result === 'ok' ? '' : 'ng', id: d.result === 'ok' ? str(d.to) : '' };   // 送り先を見せられたときだけ送れる
     } catch (e) { sendTo = { text: '送り先を確かめられません。', cls: 'ng', id: '' }; }
+    if (!seenId) seenId = sendTo.id;
     const n = $('sendTo');
     if (n) { if (n.textContent !== sendTo.text) n.textContent = sendTo.text; n.className = 'hint ' + sendTo.cls; }
     const s = curStep(); if (s) syncSend(noteKey(s));
@@ -1643,6 +1659,12 @@ const SCENES = [
       ta.focus(); ta.setSelectionRange(a, z < 0 ? a + BLANK.length : z + 1);
       return;
     }
+    if (sendTo.id !== seenId) {   // 送り先を登録し直したあとの1回目は、送らずに新しい送り先を見てもらう
+      seenId = sendTo.id;
+      sending[k] = { msg: '送り先が変わりました。下の送り先を見てから、もう一度押してください。送っていません。', cls: 'ng' };
+      syncSend(k);
+      return;
+    }
     const pk = pendKey(k, text), old = pending[pk];
     const rid = old && !old.unknown ? old.rid : newRid();   // 「届いたか不明」のあとは、本人がセッションを見てから押すので新しい番号にする
     const x = sending[k] = { busy: true };
@@ -1651,11 +1673,12 @@ const SCENES = [
     try {
       const res = await fetch(new URL('send', location.href), {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rid, to: sendTo.id, doc: str(meta.title), scene: s.scene.title, key: k, label: s.label, field: FIELD.does, does: s.does, text: [text, extraOf(s)].filter(Boolean).join('\n\n') }),
+        body: JSON.stringify({ rid, to: seenId, doc: str(meta.title), scene: s.scene.title, key: k, label: s.label, field: FIELD.does, does: s.does, text: [text, extraOf(s)].filter(Boolean).join('\n\n') }),
       });
       const d = await res.json();
       x.msg = str(d.message) || '送れませんでした。';
       x.cls = d.result === 'sent' ? 'ok' : 'ng';
+      if (d.result === 'target_changed') seenId = '';   // サーバーが止めて知らせたので、次に見せる送り先を正とする
       if (d.result === 'unknown') {
         keep(pending, pk, { rid, text, unknown: true });
         x.wait = true; setTimeout(() => { x.wait = false; syncSend(k); }, 2000);   // 続けて押しても、確かめる前に送り直さない
@@ -1678,8 +1701,7 @@ const SCENES = [
   function sendBox(s) {
     const k = noteKey(s);
     if (!canSend) {
-      const url = str(meta.sendUrl);
-      return url ? h('div', { class: 'd-send' }, h('a', { class: 'btn', href: url + hashOf(s) }, 'Claude Code に送る画面を開く')) : null;
+      return sendUrl ? h('div', { class: 'd-send' }, h('a', { class: 'btn', href: sendUrl + hashOf(s) }, 'Claude Code に送る画面を開く')) : null;
     }
     const x = sending[k] || {};
     const ta = h('textarea', { id: 'sendText', rows: 5, maxlength: Math.max(500, 3990 - extraOf(s).length), 'aria-describedby': 'sendHint',
@@ -1909,7 +1931,6 @@ const SCENES = [
     if (idx < 0) { showLinkWarning(raw); go(si, 0, { noHash: true, keepWarn: true }); return; }
     go(si, idx);
   }
-  // 共有用のリンク。URL の ? 以降（閲覧用の鍵などが入ることがある）は写さない
   let toastTimer = 0;
   function toast(msg, ms) {
     let t = document.querySelector('.toast');
