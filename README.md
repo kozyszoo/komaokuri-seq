@@ -9,10 +9,10 @@ HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要
 ## 特徴
 
 - 図の再生に合わせて、各手順の説明を吹き出しで表示
-- 画面の文言、記録する内容、関連する決定事項、進捗を手順ごとに記述
-- 決定事項から、関連する手順を一覧表示
-- URL のフラグメントで手順を直接指定（例: `#reserve/hold`）
-- データの誤りを検出し、画面上部に警告を表示
+- 画面の文言、記録する内容、仕様の決定事項、開発の進み具合を手順ごとに記述
+- 仕様の決定事項をクリックすると、その決定が関係するすべての手順を一覧表示
+- `komaokuri-seq.html#reserve/hold` のような URL で、特定の手順を直接表示
+- 手順のデータに書き間違いがあると、画面上部に警告を表示
 - スマートフォンでの閲覧と、手順書形式での印刷に対応
 
 ## クイックスタート
@@ -61,7 +61,15 @@ open komaokuri-seq.html  # macOS の場合
 
 ### Claude Code のスキルとして使う
 
-スキルを `~/.claude/skills/` にコピーします。
+[APM](https://github.com/microsoft/apm)（Agent Package Manager）でインストールします。
+
+```sh
+apm install -g kozyszoo/komaokuri-seq --target claude
+```
+
+`-g` を付けると `~/.claude/skills/` に入り、どのプロジェクトでも使えます。付けない場合は、実行したプロジェクトの `.claude/skills/` に入ります。
+
+APM を使わない場合は、クローンしたリポジトリからスキルをコピーします。
 
 ```sh
 mkdir -p ~/.claude/skills
