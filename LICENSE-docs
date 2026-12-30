@@ -1,6 +1,6 @@
 コマ送り手順書（kozzy）の文章と頼み方の文面
 
-対象: README.md、docs/ の中の文書と画像、prompts/ の中の文面、skills/komaokuri-seq/ の SKILL.md と data-format.md
+対象: README.md、CONTRIBUTING.md、SECURITY.md、docs/ の中の文書と画像、prompts/ の中の文面、skills/komaokuri-seq/ の SKILL.md と data-format.md
 （komaokuri-seq.html とその写し skills/komaokuri-seq/komaokuri-seq.html、
 　skills/komaokuri-seq/session_send.py は MIT License です）
 
