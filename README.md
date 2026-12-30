@@ -4,7 +4,7 @@
 
 ![会議室予約のシーケンス図を順に再生し、手順の説明と決定事項を表示して、手順へのリンクを共有する様子](docs/images/overview.gif)
 
-HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要ありません。単体で開いた場合、外部との通信も行いません。データは手で書くほか、仕様書や Mermaid のシーケンス図から AI に生成させることもできます。
+HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要ありません。外部との通信も行いません。データは手で書くほか、仕様書や Mermaid のシーケンス図から AI に生成させることもできます。
 
 ## 特徴
 
@@ -17,7 +17,7 @@ HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要
 
 ## 動作環境
 
-図の表示と編集には、Web ブラウザとテキストエディタを使用します。動作は Google Chrome で確認しています。スキルで HTML を生成する場合は、[Claude Code](https://code.claude.com/docs/) などの AI エージェントも必要です。
+図の表示と編集には、Web ブラウザとテキストエディタを使用します。動作は Google Chrome で確認しています。AI で HTML を生成する場合は、[Claude Code](https://code.claude.com/docs/) などの AI エージェントも必要です。
 
 ## クイックスタート
 
@@ -26,17 +26,10 @@ HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要
 仕様書や Mermaid のシーケンス図から HTML を生成する[スキル](skills/komaokuri-seq/SKILL.md)があります。HTML テンプレートも含まれるため、リポジトリのクローンは不要です。[APM](https://github.com/microsoft/apm) をインストールし、使用する AI エージェントに合わせてコマンドを実行します。
 
 ```sh
-# Claude Code
-apm install -g kozyszoo/komaokuri-seq --target claude
-
-# Codex（未検証）
-apm install -g kozyszoo/komaokuri-seq --target codex
-
-# Antigravity（未検証）
-apm install -g kozyszoo/komaokuri-seq --target antigravity
-
-# GitHub Copilot（未検証）
-apm install -g kozyszoo/komaokuri-seq --target copilot
+apm install -g kozyszoo/komaokuri-seq --target claude       # Claude Code
+apm install -g kozyszoo/komaokuri-seq --target codex        # Codex（未検証）
+apm install -g kozyszoo/komaokuri-seq --target antigravity  # Antigravity（未検証）
+apm install -g kozyszoo/komaokuri-seq --target copilot      # GitHub Copilot（未検証）
 ```
 
 `-g` を付けると、どのプロジェクトでも使えます。付けない場合は、実行したプロジェクトだけで使えます。
@@ -44,7 +37,16 @@ apm install -g kozyszoo/komaokuri-seq --target copilot
 > [!NOTE]
 > 動作を確認しているのは Claude Code だけです。Codex、Antigravity、GitHub Copilot では、スキルを使った HTML の生成を検証していません。
 
+リポジトリをクローンした場合は、APM を使わずにスキルをコピーすることもできます。
+
+```sh
+mkdir -p ~/.claude/skills
+cp -R skills/komaokuri-seq ~/.claude/skills/  # Claude Code の場合
+```
+
 ### サンプルを開く
+
+HTML を生成する前に、完成した手順書を操作して試すための手順です。スキルや AI エージェントは必要ありません。
 
 リポジトリをクローンし、`komaokuri-seq.html` をブラウザで開きます。Git を使わない場合は、[`komaokuri-seq.html`](komaokuri-seq.html) のページ右上にあるダウンロードボタンから保存してください。
 
@@ -61,13 +63,6 @@ open komaokuri-seq.html  # macOS の場合
 | `→` / `←` | 次の手順 / 前の手順 |
 | `Space` | 再生 / 一時停止 |
 | `Home` | 最初の手順に戻る |
-
-クローンした場合は、APM を使わずにスキルをコピーすることもできます。
-
-```sh
-mkdir -p ~/.claude/skills
-cp -R skills/komaokuri-seq ~/.claude/skills/  # Claude Code の場合
-```
 
 ## 使い方
 
@@ -96,11 +91,17 @@ cp -R skills/komaokuri-seq ~/.claude/skills/  # Claude Code の場合
 
 スキルを入れた AI エージェントに仕様書や Mermaid のシーケンス図を渡し、「この仕様をコマ送り手順書にして」のように依頼します。
 
-#### ほかの AI で生成する
+#### Claude Code などの AI エージェントを利用する
 
-[`prompts/fill-template.txt`](prompts/fill-template.txt) の末尾に、仕様または Mermaid のシーケンス図を貼り付け、`komaokuri-seq.html` と `docs/data-format.md` を添えて AI に渡します。出力された HTML は、拡張子 `.html` のファイルとして保存してください。
+[`prompts/fill-template.txt`](prompts/fill-template.txt) を使うと、スキルを入れずに生成できます。クローンしたフォルダに仕様書または Mermaid のファイルを置き、そのフォルダで AI エージェントを起動して、次のように依頼します。
 
-テンプレートを使わず、Mermaid の図を簡単なアニメーションにするだけの場合は、[`prompts/simple.txt`](prompts/simple.txt) を利用できます。
+```text
+prompts/fill-template.txt の指示に従って、コマ送り手順書を作ってください。
+仕様は my-spec.md、出力先は my-steps.html です。
+komaokuri-seq.html は変更しないでください。
+```
+
+テンプレートを使わず、Mermaid の図を簡単なアニメーションにするだけの場合は、[`prompts/simple.txt`](prompts/simple.txt) の末尾に図を貼り付けて AI に渡します。
 
 ### 2. ブラウザで確認する
 
