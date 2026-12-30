@@ -27,15 +27,15 @@ HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要
 
 ```sh
 apm install -g kozyszoo/komaokuri-seq --target claude       # Claude Code
-apm install -g kozyszoo/komaokuri-seq --target codex        # Codex（未検証）
-apm install -g kozyszoo/komaokuri-seq --target antigravity  # Antigravity（未検証）
+apm install -g kozyszoo/komaokuri-seq --target codex        # Codex
+apm install -g kozyszoo/komaokuri-seq --target antigravity  # Antigravity（一部検証）
 apm install -g kozyszoo/komaokuri-seq --target copilot      # GitHub Copilot（未検証）
 ```
 
 `-g` を付けると、どのプロジェクトでも使えます。付けない場合は、実行したプロジェクトだけで使えます。
 
 > [!NOTE]
-> 動作を確認しているのは Claude Code だけです。Codex、Antigravity、GitHub Copilot では、スキルを使った HTML の生成を検証していません。
+> スキルを使った HTML の生成は、Claude Code と Codex で確認しています。Antigravity では、テンプレートを手動でコピーした状態での生成だけを確認しています。GitHub Copilot では検証していません。
 
 リポジトリをクローンした場合は、APM を使わずにスキルをコピーすることもできます。
 
