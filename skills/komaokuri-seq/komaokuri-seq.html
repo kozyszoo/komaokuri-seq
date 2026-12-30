@@ -164,14 +164,13 @@ button, select, input { font: inherit; color: inherit; }
 .steps { overflow: auto; padding: 0 10px; min-height: 0; }
 .step-list { margin: 0; padding: 0; list-style: none; }
 .list-btn {
-  display: grid; grid-template-columns: 22px 10px 1fr auto; align-items: center; gap: 6px;
+  display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px;
   width: 100%; text-align: left; border: 0; background: transparent; border-radius: 6px;
   padding: 5px 6px; cursor: pointer; font-size: 13px; line-height: 1.4;
 }
 .list-btn:hover { background: #f2f5fa; }
 .list-btn .no { color: var(--faint); font-variant-numeric: tabular-nums; text-align: right; font-size: 12px; }
-.list-btn .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--c, #999); }
-.list-btn.note { grid-template-columns: 22px 1fr auto; font-weight: 700; margin-top: 4px; }
+.list-btn.note { font-weight: 700; margin-top: 4px; }
 .list-btn .by { color: var(--muted); font-size: 12px; font-weight: 400; }
 .list-btn.cur { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 .list-btn.done-past .lbl { color: var(--muted); }
@@ -329,7 +328,7 @@ button, select, input { font: inherit; color: inherit; }
 .d-send .sent { margin-top: 8px; font-size: 12px; color: var(--muted); }
 .d-send .sent p { margin: 4px 0 0; padding: 6px 8px; background: #eef0f4; border-radius: 4px; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
 .d-send summary, .d-notes summary { cursor: pointer; font-size: 12px; font-weight: 700; color: var(--muted); }
-.list-btn > .mark-note { grid-column: 3 / -1; justify-self: start; }
+.list-btn > .mark-note { grid-column: 2 / -1; justify-self: start; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mark-note { font-size: 10.5px; font-weight: 700; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 0 5px; white-space: nowrap; }
 .notes-out {
@@ -450,7 +449,7 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .dec-btn { align-items: center; }
   .field.zoom { display: none; }
   .steps { order: 7; border-right: 0; overflow: visible; padding: 10px 10px 12px; margin-top: 10px; border-top: 1px solid var(--line); }
-  .list-btn { min-height: 44px; grid-template-columns: 22px 10px 1fr; grid-auto-columns: auto; grid-auto-flow: column; }
+  .list-btn { min-height: 44px; grid-template-columns: 22px 1fr; grid-auto-columns: auto; grid-auto-flow: column; }
   .list-btn.note { grid-template-columns: 22px 1fr; }
   .bar > .g-move {
     position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; flex-wrap: nowrap; background: var(--panel); border-top: 1px solid var(--line);
@@ -1125,7 +1124,6 @@ const SCENES = [
           h('ol', { class: 'step-list' }, ...sc.steps.map((s, i) => h('li', null,
             h('button', { class: 'list-btn' + (s.kind === 'note' ? ' note' : ''), type: 'button', 'data-idx': i, onclick: () => { go(si, i); backToDiagram(); } },
               h('span', { class: 'no' }, i + 1),
-              s.kind === 'note' ? null : h('span', { class: 'dot', style: { '--c': s.from ? s.from.color : '#9aa5b1' }, title: s.from ? (str(own(roles, s.from.role)) || s.from.role) : '' }),
               h('span', { class: 'lbl' }, s.label || '（名前なし）'),
               s.kind === 'note' ? null : h('span', { class: 'by phone-only' }, nameOf(s.from, s.fromId)),
               STATUS_KEYS.includes(s.status) ? h('span', { class: 'mark-' + s.status }, (s.status === 'done' ? '✓ ' : '') + (str(statusMap[s.status]) || s.status)) : null))))));
