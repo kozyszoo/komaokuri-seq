@@ -17,14 +17,34 @@ HTML ファイル 1 つで動作し、ビルドや外部ライブラリは必要
 
 ## 動作環境
 
-図の表示と編集には、Web ブラウザとテキストエディタを使用します。動作は Google Chrome で確認しています。次の機能を使う場合は、追加のツールが必要です。
-
-| 機能 | 必要なツール |
-|---|---|
-| Claude Code のスキル | [Claude Code](https://code.claude.com/docs/)、[APM](https://github.com/microsoft/apm)（コピーして入れる場合は不要） |
-| 図の画面から Claude Code に指示を送る | Claude Code、[herdr](https://herdr.dev)、Python 3.9 以上 |
+図の表示と編集には、Web ブラウザとテキストエディタを使用します。動作は Google Chrome で確認しています。スキルで HTML を生成する場合は、[Claude Code](https://code.claude.com/docs/) などの AI エージェントも必要です。
 
 ## クイックスタート
+
+### スキルだけを入れる
+
+仕様書や Mermaid のシーケンス図から HTML を生成する[スキル](skills/komaokuri-seq/SKILL.md)があります。HTML テンプレートも含まれるため、リポジトリのクローンは不要です。[APM](https://github.com/microsoft/apm) をインストールし、使用する AI エージェントに合わせてコマンドを実行します。
+
+```sh
+# Claude Code
+apm install -g kozyszoo/komaokuri-seq --target claude
+
+# Codex（未検証）
+apm install -g kozyszoo/komaokuri-seq --target codex
+
+# Antigravity（未検証）
+apm install -g kozyszoo/komaokuri-seq --target antigravity
+
+# GitHub Copilot（未検証）
+apm install -g kozyszoo/komaokuri-seq --target copilot
+```
+
+`-g` を付けると、どのプロジェクトでも使えます。付けない場合は、実行したプロジェクトだけで使えます。
+
+> [!NOTE]
+> 動作を確認しているのは Claude Code だけです。Codex、Antigravity、GitHub Copilot では、スキルを使った HTML の生成を検証していません。
+
+### サンプルを開く
 
 リポジトリをクローンし、`komaokuri-seq.html` をブラウザで開きます。Git を使わない場合は、[`komaokuri-seq.html`](komaokuri-seq.html) のページ右上にあるダウンロードボタンから保存してください。
 
@@ -42,21 +62,11 @@ open komaokuri-seq.html  # macOS の場合
 | `Space` | 再生 / 一時停止 |
 | `Home` | 最初の手順に戻る |
 
-### Claude Code のスキルを入れる（任意）
-
-仕様書や Mermaid のシーケンス図から HTML を生成するための[スキル](skills/komaokuri-seq/SKILL.md)があります。APM を使う場合は、次のコマンドで追加します。
-
-```sh
-apm install -g kozyszoo/komaokuri-seq --target claude
-```
-
-`-g` を付けると `~/.claude/skills/` に入り、どのプロジェクトでも使えます。付けない場合は、実行したプロジェクトの `.claude/skills/` に入ります。
-
-APM を使わない場合は、クローンしたリポジトリからコピーします。
+クローンした場合は、APM を使わずにスキルをコピーすることもできます。
 
 ```sh
 mkdir -p ~/.claude/skills
-cp -R skills/komaokuri-seq ~/.claude/skills/
+cp -R skills/komaokuri-seq ~/.claude/skills/  # Claude Code の場合
 ```
 
 ## 使い方
@@ -69,7 +79,7 @@ cp -R skills/komaokuri-seq ~/.claude/skills/
 > - 業務の仕様を渡す場合は、所属組織で許可された AI を使用し、機密情報や個人情報を除いてください。
 > - 生成された HTML は、開く前にソースを確認し、意図しない処理や外部との通信が含まれていないことを確かめてください。テンプレートを使った場合は、元のファイルとの差分で、データの範囲外が変更されていないことも確認できます。
 
-#### 手で書く
+#### 手動入力における記述例
 
 `komaokuri-seq.html` をコピーし、「ここから書き換える」から「ここまで書き換える」までのデータを編集します。`META` の `id` は、図ごとに別の値にしてください。1 つの手順は次のように記述します。
 
@@ -82,9 +92,9 @@ cp -R skills/komaokuri-seq ~/.claude/skills/
 
 すべての項目と最小構成の例は、[データの書き方](docs/data-format.md)を参照してください。
 
-#### Claude Code のスキルで生成する
+#### スキルで生成する
 
-スキルを入れた Claude Code に仕様書や Mermaid のシーケンス図を渡し、「この仕様をコマ送り手順書にして」のように依頼します。
+スキルを入れた AI エージェントに仕様書や Mermaid のシーケンス図を渡し、「この仕様をコマ送り手順書にして」のように依頼します。
 
 #### ほかの AI で生成する
 
@@ -106,9 +116,7 @@ cp -R skills/komaokuri-seq ~/.claude/skills/
 
 HTML を社内の Web サーバーや GitHub Pages などに配置すると、手順ごとの URL を共有できます。共有したい手順を表示し、ブラウザのアドレス欄の URL をコピーしてください。
 
-閲覧中に気づいた質問や修正案は、手順ごとのメモに残せます。保存先は使用中のブラウザだけです。「質問・修正案をまとめてコピー」を押し、Claude Code に貼り付けて修正を依頼できます。
-
-herdr 上で Claude Code を実行している場合は、付属の [`session_send.py`](skills/komaokuri-seq/session_send.py) を使って、図の画面からセッションに指示を送信できます。設定方法は、[Claude Code のセッションへ送る欄](docs/data-format.md#claude-code-のセッションへ送る欄)を参照してください。
+閲覧中に気づいた質問や修正案は、手順ごとのメモに残せます。保存先は使用中のブラウザだけです。「質問・修正案をまとめてコピー」を押し、AI エージェントに貼り付けて修正を依頼できます。
 
 ## 設定
 
@@ -120,15 +128,14 @@ herdr 上で Claude Code を実行している場合は、付属の [`session_se
 | `title` / `subtitle` | 画面左上のタイトルとサブタイトル。`title` はブラウザのタブにも表示 |
 | `roles` | 登場人物やシステムの役割の名前。色分けに使う `u`・`bot`・`staff`・`sys` の 4 つ |
 | `fields` | 説明欄の見出し。省略時は「何が起きるか」「画面に表示するもの」など |
-| `sendUrl` | `session_send.py` で配信している画面の URL。省略可 |
 
 `META` のほかの項目は、[データの書き方](docs/data-format.md#meta画面の題と言葉)を参照してください。
 
 ## セキュリティ
 
-手順のデータに含まれる文字列は、HTML として解釈せずに表示します。`session_send.py` のサーバーは `127.0.0.1` でのみ待ち受けます。
+手順のデータに含まれる文字列は、HTML として解釈せずに表示します。
 
-別の端末から `session_send.py` を使う場合の注意点は、[Claude Code のセッションへ送る欄](docs/data-format.md#claude-code-のセッションへ送る欄)を参照してください。脆弱性を見つけた場合は、[SECURITY.md](SECURITY.md) の手順で報告してください。
+脆弱性を見つけた場合は、[SECURITY.md](SECURITY.md) の手順で報告してください。
 
 ## コントリビューション
 
@@ -136,6 +143,6 @@ Issue と Pull Request を受け付けています。変更時の確認方法は
 
 ## ライセンス
 
-HTML テンプレートと `session_send.py` は [MIT License](LICENSE)、ドキュメント・画像・プロンプトは [CC BY 4.0](LICENSE-docs) です。
+HTML テンプレートは [MIT License](LICENSE)、ドキュメント・画像・プロンプトは [CC BY 4.0](LICENSE-docs) です。
 
 作成した仕様の内容に、これらのライセンスは適用されません。画面右上のクレジットは削除できます。テンプレートを再配布する場合は、HTML 冒頭のライセンス表示を残してください。

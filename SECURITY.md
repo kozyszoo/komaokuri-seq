@@ -6,4 +6,4 @@
 
 ## 対象
 
-最新の `main` にある `komaokuri-seq.html` と `skills/komaokuri-seq/session_send.py` が対象です。過去のコミットの修正は行いません。
+最新の `main` にある `komaokuri-seq.html` が対象です。過去のコミットの修正は行いません。

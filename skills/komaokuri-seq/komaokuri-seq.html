@@ -1536,7 +1536,7 @@ const SCENES = [
   }
 
   // ---------- Claude Code のセッションへ送る ----------
-  // 送れるのは session_send.py が配ったときだけ（配るときに meta の印を足す）。ほかの場所で開いたときは、送れる画面へのリンクを出す
+  // 送れるのは、送信に対応したサーバーが配ったときだけ（配るときに meta の印を足す）。ほかの場所で開いたときは、送れる画面へのリンクを出す
   const canSend = !!document.querySelector('meta[name="session-send"]');
   const draftStore = 'komaokuri-send:' + (str(meta.id) || 'default');
   const drafts = Object.create(null);   // 「場面のkey/手順のid」→ 書きかけの文
