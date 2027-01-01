@@ -514,6 +514,13 @@ dialog::backdrop { background: rgba(20,28,40,.35); }
   .step-list .list-btn { grid-template-columns: 38px minmax(0, 1fr); }
   .step-list .list-btn.head-row { grid-template-columns: 30px minmax(0, 1fr); }
 }
+.bubble .b-more { display: block; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.step-text > .gap { margin-top: 12px; }
+.more { border-top: 1px solid var(--line); }
+.more > summary { cursor: pointer; padding: 7px 0; font-size: 12.5px; font-weight: 700; color: var(--accent); }
+.more > .step-text { padding-bottom: 8px; }
+.more-all { display: block; margin: 8px 0 2px auto; border: 0; background: none; padding: 2px 0; font: inherit; font-size: 12px; color: var(--accent); text-decoration: underline; cursor: pointer; }
+@media (max-width: 700px) { .more > summary { padding: 12px 0; } .more-all { min-height: 44px; } }
 </style>
 </head>
 <body>
@@ -878,18 +885,21 @@ const SCENES = [
   const oneLine = (v) => str(v).replace(/^- /gm, '・').replace(/\s*\n\s*/g, '');
   function stepText(value) {
     const box = h('div', { class: 'step-text' });
-    let list;
+    let list, gap = false;
     const lines = value.split(/\r\n?|\n/), numbered = (l) => /^[①-⑳]/.test(l || '');
     for (const [i, line] of lines.entries()) {
       // 番号の行が1つだけなら「⑤ の決定に合わせ…」のような文なので、箇条書きにしない
       const item = numbered(line) && !numbered(lines[i - 1]) && !numbered(lines[i + 1]) ? null : /^(- |[①-⑳])/.exec(line);
+      if (!line.trim()) { list = null; gap = true; continue; }   // 空行は段落の区切り
       if (!item) {
         list = null;
-        box.append(h('p', null, line));
+        box.append(h('p', gap ? { class: 'gap' } : null, line));
+        gap = false;
         continue;
       }
       if (!list) {
-        list = h('ul', { role: 'list' });
+        list = h('ul', gap ? { role: 'list', class: 'gap' } : { role: 'list' });
+        gap = false;
         box.append(list);
       }
       const mark = item[0] === '- ' ? '・' : item[0];
@@ -1403,11 +1413,42 @@ const SCENES = [
 
   // ---------- 吹き出し（今の手順で何をするかを、矢印のそばに重ねて文章で出す） ----------
   const BUB = { w: 460, gap: 9 };   // 画面の px。図を縮めても吹き出しの文字は縮めない
-  const bubbleText = (s) => s.does || s.label || '（名前なし）';   // does が無い手順は手順の名前で代える
+  const firstPart = (v) => str(v).split(/\n[ \t]*\n/)[0];   // 空行より前が要点。吹き出しにはここだけを出す
+  const bubbleText = (s) => firstPart(s.does) || s.label || '（名前なし）';   // does が無い手順は手順の名前で代える
+  // 説明の欄は要点だけを出し、詳しい説明は小見出しごとに畳む。開いた小見出しは、ほかの手順でも開いたままにする
+  const opened = new Set();
+  function doesView(value) {
+    const parts = str(value).split(/\n[ \t]*\n/);
+    if (parts.length < 2) return stepText(value);
+    const lines = parts.slice(1).join('\n').split(/\r\n?|\n/), sections = [];
+    lines.forEach((line, i) => {
+      const next = lines.slice(i + 1).find((l) => l.trim()) || '';
+      const heading = line.trim() && line.length <= 40 && !line.startsWith('- ') && next.startsWith('- ');
+      if (heading) sections.push([line.trim(), []]);
+      else {
+        if (!sections.length) sections.push(['詳しい説明', []]);
+        sections[sections.length - 1][1].push(line);
+      }
+    });
+    const list = sections.filter(([, body]) => body.some((l) => l.trim())).map(([name, body]) => {
+      const d = h('details', { class: 'more', open: opened.has(name) }, h('summary', null, name), stepText(body.join('\n')));
+      d.addEventListener('toggle', () => { if (d.open) opened.add(name); else opened.delete(name); });
+      return d;
+    });
+    const all = list.length > 1 ? h('button', { class: 'more-all', type: 'button' }, 'すべて開く') : null;
+    if (all) {
+      const sync = () => { all.textContent = list.every((d) => d.open) ? 'すべて閉じる' : 'すべて開く'; };
+      all.addEventListener('click', () => { const open = !list.every((d) => d.open); list.forEach((d) => { d.open = open; if (open) opened.add(d.firstChild.textContent); else opened.delete(d.firstChild.textContent); }); sync(); });
+      list.forEach((d) => d.addEventListener('toggle', sync));
+      sync();
+    }
+    return h('div', null, stepText(parts[0]), all, ...list);
+  }
   function fillBubble(s) {
     const box = $('bubble');
     box.className = 'bubble ' + s.kind;
-    box.replaceChildren(h('span', { class: 'b-who' }, `${s.no} ${sentenceOf(s)}`), s.does ? stepText(s.does) : bubbleText(s));
+    box.replaceChildren(h('span', { class: 'b-who' }, `${s.no} ${sentenceOf(s)}`), s.does ? stepText(firstPart(s.does)) : bubbleText(s),
+      firstPart(s.does) === str(s.does) ? '' : h('span', { class: 'b-more' }, '詳しくは説明の欄'));
     return box;
   }
   // 図を縦に scrollTop まで動かしたときの置き場所を決める。矢印の下に入ればそこへ、入らなければ上へ重ねる。
@@ -1529,9 +1570,9 @@ const SCENES = [
   }
 
   // ---------- 右：今の手順の説明 ----------
-  function field(label, value, wide) {
+  function field(label, value, wide, view = stepText) {
     const v = str(value);
-    return v ? h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', null, stepText(v))) : null;   // 書かれていない項目は見出しごと出さない
+    return v ? h('div', { class: wide ? 'wide' : null }, h('dt', null, label), h('dd', null, view(v))) : null;   // 書かれていない項目は見出しごと出さない
   }
   function stateChip(state) { return h('span', { class: 'state ' + state }, own(STATE_LABEL, state) || '不明'); }
   function statusChip(status) {
@@ -1558,7 +1599,7 @@ const SCENES = [
       h('div', { class: 'd-route' }, routeOf(s)),
       h('h2', { class: 'd-title', id: 'dTitle', tabindex: -1 }, s.label || '（名前なし）'),
       h('dl', { class: 'd-fields' },
-        field(FIELD.does, s.does, true)),
+        field(FIELD.does, s.does, true, doesView)),
       ...[sendBox(s)].filter(Boolean),
       h('dl', { class: 'd-fields' },
         field(FIELD.screen, s.screen),
@@ -1666,7 +1707,7 @@ const SCENES = [
   // 受け取る側がこの図を開かなくても分かるよう、手順の残りの欄と、図ごとの約束（META.sendNote）を添える
   function extraOf(s) {
     const L = [], add = (name, v) => { if (str(v).trim()) L.push(`- ${name}: ${oneLine(v)}`); };
-    const targets = isBatch(s) ? '対象の手順:\n' + picked(s).map((x) => `${x.no} ${x.label}（${s.scene.key}/${x.id}）` + (needsInput(x) ? '：本人の返事や記入が必要。進めずに、最後に教えて' : x.ask ? `：${oneLine(x.ask)}` : '') + (str(x.does).trim() ? `\n  ${FIELD.does}: ${oneLine(x.does)}` : '')).join('\n') + '\n\n' : '';
+    const targets = isBatch(s) ? '対象の手順:\n' + picked(s).map((x) => `${x.no} ${x.label}（${s.scene.key}/${x.id}）` + (needsInput(x) ? '：本人の返事や記入が必要。進めずに、最後に教えて' : x.ask ? `：${oneLine(x.ask)}` : '') + (str(x.does).trim() ? `\n  ${FIELD.does}: ${oneLine(firstPart(x.does))}` : '')).join('\n') + '\n\n' : '';
     add(FIELD.status, statusMap[s.status]);
     add(FIELD.screen, s.screen);
     add(FIELD.record, s.record);
@@ -1835,7 +1876,7 @@ const SCENES = [
     ];
     items.forEach(({ s, v }, i) => {
       L.push('', `## ${i + 1}. 場面「${oneLine(s.scene.title)}」（${s.scene.key}）の` + (s.added ? 'まとめ' : `手順 ${s.no}「${oneLine(s.label) || '（名前なし）'}」（id: ${s.id}）`),
-        ...(s.added ? [] : [`リンク: ${hashOf(s)}`]), ...(str(s.does).trim() ? [`今の説明: ${oneLine(s.does)}`] : []), ...quote(v));
+        ...(s.added ? [] : [`リンク: ${hashOf(s)}`]), ...(str(s.does).trim() ? [`今の説明: ${oneLine(firstPart(s.does))}`] : []), ...quote(v));
     });
     lost.forEach((k, j) => {
       L.push('', `## ${items.length + j + 1}. 見つからない手順（${k}）`,
